@@ -65,5 +65,6 @@ def test_reassortment_module_reports_full_query_n_content(tmp_path):
 
     assert row["Sample"] == "SAMPLE01"
     for segment in ["PB2", "PB1", "PA", "HA", "NP", "NA", "MP", "NS"]:
-        assert row[segment] == "HUMAN-SEASONAL|H3N2|A/Synthetic/1/2026(M:100.0%/N:20.0%)"
-    assert row["Conclusion"] == "CONSISTENT - all eight segments match HUMAN-SEASONAL H3N2 references"
+        assert row[f"Reassortment_{segment}"] == "HUMAN-SEASONAL|H3N2|A/Synthetic/1/2026(M:100.0%/N:20.0%)"
+    assert row["Reassortment_Status"] == "CONSISTENT"
+    assert all(name.startswith("Reassortment_") for name in row if name != "Sample")

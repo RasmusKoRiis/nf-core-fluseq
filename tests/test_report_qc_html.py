@@ -178,6 +178,14 @@ def test_html_escapes_all_csv_text_and_preserves_quoted_cells(tmp_path):
     assert "<script src=" not in rendered and "<link " not in rendered
 
 
+def test_qc_displays_reassortment_status_and_reason(tmp_path):
+    row = sample(Reassortment_Status="INCOMPLETE", Reassortment_Reasons="missing segments: NS")
+    report = qc.build_report(write_csv(tmp_path / "run.csv", [row]))
+    rendered = qc.render(report, TEMPLATE.read_text())
+    assert "<dt>Reassortment screen (reported)</dt><dd>INCOMPLETE</dd>" in rendered
+    assert "<dt>Reassortment reasons</dt><dd>missing segments: NS</dd>" in rendered
+
+
 def test_qc_filter_exposes_every_assessment(tmp_path):
     class Options(HTMLParser):
         def __init__(self):

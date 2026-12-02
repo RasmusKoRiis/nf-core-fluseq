@@ -43,7 +43,7 @@ With `--file human-fasta --drug_resistance_only`, `report/<runid>_drug_resistanc
 - `nextclade/` contains raw Nextclade CSV output, translated coding sequences, filtered mutation tables, summaries, and normalized amino-acid mutation CSV files.
 - `subclade/` contains seasonal HA nomenclature calls and the closest candidate's evidence. The caller evaluates the HA sequence against the nomenclature rules downloaded for that run.
 - `flumut/` and `genin2/` contain tool-native annotations plus the converted or trimmed CSV files consumed by final reporting.
-- `surveillance/` contains `segment_qc.tsv`, `reassortment_summary.tsv`, `resistance_summary.tsv`, and `sample_summary.json`.
+- `surveillance/` contains `segment_qc.tsv`, `reassortment_summary.tsv`, `resistance_summary.tsv`, and `sample_summary.json`. In schema 2.0.0 the reassortment TSV uses `Reassortment_` for all analysis columns, including `Reassortment_Status`, `Reassortment_Reasons`, and `Reassortment_MP` for the matrix segment. The JSON groups these results under each sample’s `reassortment` key.
 - `fastqc/` and `multiqc/` contain raw-read QC reports for FASTQ modes. MultiQC summarizes technical evidence; it does not replace review of failed tasks or the final influenza report.
 
 Missing mode-specific directories can be expected when the corresponding analysis is not selected. A missing required final report is a failed acceptance condition.

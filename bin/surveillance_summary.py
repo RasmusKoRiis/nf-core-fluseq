@@ -25,9 +25,10 @@ EXPECTED_LENGTH = {
     "NS": 838,
 }
 SEGMENT_ALIASES = {"MP": "M", "M1": "M", "M2": "M"}
+REASSORTMENT_COLUMNS = {segment: "Reassortment_" + ("MP" if segment == "M" else segment) for segment in SEGMENTS}
 AMBIGUOUS_MIXED = set("RYSWKMBDHV")
 EMPTY_VALUES = {"", "na", "nan", "none", "no matching mutations found", "not found"}
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "2.0.0"
 
 
 def parse_args() -> argparse.Namespace:
@@ -291,17 +292,23 @@ def parse_reassortment(paths: Iterable[str]):
         sample = row.get("Sample") or row.get("sample") or infer_sample(path.name)
         if not sample:
             continue
-        status = row.get("Reassortment") or row.get("reassortment") or "Unknown"
+        status = row.get("Reassortment_Status") or row.get("Reassortment") or row.get("reassortment") or "Unknown"
+        reasons = row.get("Reassortment_Reasons", row.get("Conclusion", ""))
         segment_calls = {
-            segment: row.get(segment) or row.get("MP" if segment == "M" else segment) or "Missing"
-            for segment in SEGMENTS
+            segment: row.get(column) or row.get(segment) or row.get("MP" if segment == "M" else segment) or "Missing"
+            for segment, column in REASSORTMENT_COLUMNS.items()
         }
         lineages = {
             re.sub(r"\([^)]*\)$", "", value)
             for value in segment_calls.values()
             if value and value != "Missing" and not value.startswith("TooLow")
         }
-        results[sample] = {"status": status, "lineages": sorted(lineages), "segments": segment_calls}
+        results[sample] = {
+            "status": status,
+            "reasons": reasons,
+            "lineages": sorted(lineages),
+            "segments": segment_calls,
+        }
     return results
 
 
@@ -394,22 +401,37 @@ def main() -> None:
 
     reassortment_rows = []
     for sample in samples:
-        result = reassortment.get(
-            sample, {"status": "Unknown", "lineages": [], "segments": {segment: "Missing" for segment in SEGMENTS}}
+        result = reassortment.setdefault(
+            sample,
+            {
+                "status": "INCOMPLETE",
+                "reasons": "no reassortment report",
+                "lineages": [],
+                "segments": dict.fromkeys(SEGMENTS, "Missing"),
+            },
         )
         reassortment_rows.append(
             {
                 "sample": sample,
-                "reassortment_status": result["status"],
-                "lineage_count": len(result["lineages"]),
-                "lineages": ";".join(result["lineages"]),
-                **result["segments"],
-                "method": "best BLAST identity per segment; review required",
+                "Reassortment_Status": result["status"],
+                "Reassortment_Reasons": result["reasons"],
+                "Reassortment_LineageCount": len(result["lineages"]),
+                "Reassortment_Lineages": ";".join(result["lineages"]),
+                **{column: result["segments"][seg] for seg, column in REASSORTMENT_COLUMNS.items()},
+                "Reassortment_Method": "best BLAST identity per segment; review required",
             }
         )
     write_tsv(
         args.outdir / "reassortment_summary.tsv",
-        ["sample", "reassortment_status", "lineage_count", "lineages", *SEGMENTS, "method"],
+        [
+            "sample",
+            "Reassortment_Status",
+            "Reassortment_Reasons",
+            "Reassortment_LineageCount",
+            "Reassortment_Lineages",
+            *REASSORTMENT_COLUMNS.values(),
+            "Reassortment_Method",
+        ],
         reassortment_rows,
     )
 
@@ -469,7 +491,7 @@ def main() -> None:
                 "subtype_confidence": confidence,
                 "segment_qc": qc_by_sample[sample],
                 "mixed_infection": mixed_flags[sample],
-                "reassortment": reassortment.get(sample, {"status": "Unknown", "lineages": []}),
+                "reassortment": reassortment[sample],
                 "resistance_finding_count": sum(
                     row["sample"] == sample and row["status"] == "detected" for row in resistance_rows
                 ),

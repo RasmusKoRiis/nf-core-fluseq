@@ -133,7 +133,6 @@ def summarise_sample(row, fields):
         call_status = "Provisional" if provisional else ("Exact rule match" if fraction == 1 else "Match not assessed")
     else:
         call_status = "Unavailable"
-    conclusion = clean(row.get("Conclusion"))
     resistance = {
         key.removeprefix("DR_Res_"): clean(value) or "Unavailable"
         for key, value in row.items()
@@ -166,7 +165,9 @@ def summarise_sample(row, fields):
         "characterisation_status": char_status,
         "reference_virus": clean(row.get("Characterisation_Reference_Virus")),
         "characterisation_provisional": provisional,
-        "reassortment_conclusion": conclusion,
+        "reassortment_status": clean(row.get("Reassortment_Status")),
+        "reassortment_reasons": clean(row.get("Reassortment_Reasons")),
+        **({"reassortment_conclusion": clean(row["Conclusion"])} if "Conclusion" in row else {}),
         "resistance_codes": resistance,
         "irma": {key.removeprefix("IRMA_"): number(value) for key, value in row.items() if key.startswith("IRMA_")},
     }
@@ -302,7 +303,9 @@ def render(report, template):
             "Characterisation": sample["characterisation_status"] or "Unavailable",
             "Reference-virus category": sample["reference_virus"] or "Unavailable",
             "Subclade evidence": sample["subclade_status"],
-            "Reassortment screen (reported)": sample["reassortment_conclusion"] or "Unavailable",
+            "Reassortment screen (reported)": sample["reassortment_status"]
+            or sample.get("reassortment_conclusion")
+            or "Unavailable",
             "Drug lookup codes (reported)": "; ".join(
                 f"{key}: {value}" for key, value in sample["resistance_codes"].items()
             )
@@ -310,6 +313,8 @@ def render(report, template):
             "IRMA read flow": "; ".join(f"{key}: {fmt(value, precision=5)}" for key, value in sample["irma"].items())
             or "Unavailable",
         }
+        if sample["reassortment_reasons"]:
+            info["Reassortment reasons"] = sample["reassortment_reasons"]
         if sample["closest_subclade"] and sample["closest_subclade"] != sample["subclade"]:
             info["Closest candidate"] = sample["closest_subclade"]
             info["Closest candidate match fraction"] = fmt(sample["closest_subclade_match_fraction"], precision=3)

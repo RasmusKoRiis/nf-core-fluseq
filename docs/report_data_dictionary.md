@@ -13,7 +13,7 @@ a row:
 
 | Token         | Allowed values                                                 | Examples                                                          |
 | ------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `<SEGMENT>`   | `HA`, `NA`, `M`/`MP`, `NP`, `NS`, `PA`, `PB1`, `PB2`           | `Coverage-<SEGMENT>`, `DEPTH_<SEGMENT>`, reassortment `<SEGMENT>` |
+| `<SEGMENT>`   | `HA`, `NA`, `M`/`MP`, `NP`, `NS`, `PA`, `PB1`, `PB2`           | `Coverage-<SEGMENT>`, `DEPTH_<SEGMENT>`, `Reassortment_<SEGMENT>` |
 | `<PROTEIN>`   | `HA1`, `HA2`, `M1`, `M2`, `NA`, `NP`, `NS`, `PA`, `PB1`, `PB2` | `aaDeletions <PROTEIN>`, `Nextclade QC <PROTEIN>`                 |
 | `<REFERENCE>` | `human`, `human_vaccine`, `inhibition_human`                   | `<PROTEIN> Differences <REFERENCE>`                               |
 
@@ -37,7 +37,7 @@ must not be interpreted as a new algorithm without a corresponding source row.
 | `aaDeletions <PROTEIN>`; `aaInsertions <PROTEIN>`; `frameShifts <PROTEIN>`                               | Reference-relative amino-acid indels and coding-frame disruptions                                          | Nextclade alignment, translation, and mutation calling                | Calls depend on consensus quality, reference coordinates, and alignment                                                           |
 | `<PROTEIN> Differences <REFERENCE>`; `NS1 Differences human`; `SigPep Differences human`                 | Amino-acid substitutions relative to a named reference family                                              | Nextclade translations followed by `mutation_finder.py`               | These are reference differences, not necessarily important or causal mutations                                                    |
 | `M2 inhibtion mutations`; `NA inhibtion mutations`; `PA inhibtion mutations`; `DR_Res_*`; `DR_*_Mut`     | Lookup matches, drug reporting codes, and mutation detail                                                     | Local Excel lookup table, `table_lookup.py`, and `report.py`          | Genotypic lookup is not a phenotypic susceptibility test; historical `inhibtion` spelling is retained                             |
-| `<SEGMENT>` reassortment fields; `Reassortment`; `Conclusion`; `Origins`; `Subtypes`; `ReferenceStrains` | Best annotated reference/identity per segment and an overall screening interpretation                      | BLASTN, accession metadata, and `detect_reassortment.py`              | Similarity-based screen, not a phylogenetic reassortment analysis                                                                 |
+| `Reassortment_<SEGMENT>`, `Reassortment_Status`, `Reassortment_Reasons`, and reference summaries | Best annotated reference/identity per segment and an overall screening interpretation                      | BLASTN, accession metadata, and `detect_reassortment.py`              | Similarity-based screen, not a phylogenetic reassortment analysis                                                                 |
 | `Subclade_Nomenclature_<ATTRIBUTE>`                                                                      | Seasonal HA clade/subclade rule match, evidence, closest match, and source                                 | Local rule caller and influenza-clade-nomenclature YAML definitions   | Rules are downloaded from unpinned `main` branches                                                                                |
 | `Characterisation_<ATTRIBUTE>`                                                                           | Guideline-based reference-virus category, closest guideline reference, and additional amino-acid mutations | Seasonal subclade call and local NH 2025/2026 characterisation tables | Genetic classification only; incomplete subclade calls are provisional                                                            |
 | `NGS_QC_Sum`; `GISAID_Comment`                                                                           | Compact review flags and submission suggestion                                                             | `report_QC_calculation.py`                                            | Hard-coded review thresholds do not replace manual QC or submission validation                                                    |
@@ -239,7 +239,7 @@ There is **no additional minimum alignment length or query-coverage threshold**.
 Identity is measured over the selected local alignment, not over the entire
 segment. Multiple alignments are not combined into a whole-segment identity.
 
-- `{segment}` contains `ORIGIN|SUBTYPE|STRAIN(M:99.9%/N:20.0%)` for an accepted
+- `Reassortment_<SEGMENT>` contains `ORIGIN|SUBTYPE|STRAIN(M:99.9%/N:20.0%)` for an accepted
   hit, `TooLow(M:79.0%/N:20.0%):ORIGIN|SUBTYPE|STRAIN` below the threshold, or
   `Missing` when no hit is available. Missing reference annotations appear as
   `UNKNOWN`.
@@ -249,24 +249,22 @@ segment. Multiple alignments are not combined into a whole-segment identity.
   FASTA headers and whitespace are excluded; other sequence symbols remain in
   the denominator but are not counted as N. N content is displayed for accepted
   and low-identity hits and has no separate acceptance threshold.
-- `Reassortment` remains a compact compatibility field: `No` for one complete
-  reference profile, `Yes` for multiple complete profiles, and `Unknown` for
-  missing, low-identity, or unannotated calls.
-- `Conclusion` is `CONSISTENT` only when all eight expected segments (`PB2`,
-  `PB1`, `PA`, `HA`, `NP`, `NA`, `MP`, `NS`) have accepted, fully annotated
-  `HUMAN-SEASONAL` matches of the **same subtype or B lineage**. Different
-  reference strains within that subtype are allowed. Every other result begins
-  with `ALERT`, including missing segments, low identity, unknown metadata,
-  origins not confirmed seasonal human, or mixed subtypes. The text lists the
-  reasons. This replaces the former `FLAG`, `REVIEW`, and `INCONCLUSIVE`
-  conclusion categories. A same-subtype seasonal result can therefore have
-  `Conclusion=CONSISTENT ...` and `Reassortment=Yes` when multiple reference
-  strains were selected; the latter retains its profile-based meaning.
-  Lists within the conclusion use semicolons, for example
-  `ALERT - missing segments: PB2;PB1;PA;HA;NP;NA;MP;NS`, so list separators
-  do not conflict with the report's comma-separated columns.
-- `Origins`, `Subtypes`, and `ReferenceStrains` list the distinct accepted
-  values in compact semicolon-separated form.
+- `Reassortment_Status` is the seasonal-human similarity screen's overall result.
+  - `CONSISTENT` means all eight segments have accepted, fully annotated seasonal-human
+    reference hits of the same subtype or B lineage. Different strains within that group are allowed.
+  - `INCOMPLETE` means more evidence is needed. A missing segment, a hit below the
+    identity threshold, or an incomplete reference annotation qualifies.
+  - `ALERT` means accepted hits show a reference origin outside the seasonal-human
+    category, mixed known origins, or discordant known subtypes. This takes precedence
+    when other segments are missing or low quality.
+- `Reassortment_Reasons` lists the specific findings and evidence gaps in a single
+  cell. A consistent screen has no reasons. Merged reports may render the empty cell as `NA`.
+- `Reassortment_Origins`, `Reassortment_Subtypes`, and `Reassortment_ReferenceStrains`
+  list distinct known values from the accepted hits.
+- The same names appear in the per-sample and combined reports. The master merge
+  imports new columns by name and retains historical columns already present in a master.
+  Older run CSVs used bare segment names, a profile-based `Reassortment` flag and a
+  free-text `Conclusion`. The older flag had different semantics.
 
 For example,
 `HUMAN-SEASONAL|H3N2|A/Singapore/GP20238/2024(M:99.9%/N:20.0%)` means that the

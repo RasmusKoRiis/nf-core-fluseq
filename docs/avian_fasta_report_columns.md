@@ -188,17 +188,10 @@ consumers that split lines on commas.
 
 ## Reassortment similarity-screen columns
 
-The segment-named fields are **not sequence fields** and are not the direct
-HA/NA subtype call. They report each segment's best reassortment-database match:
-
-- `HA`
-- `NA`
-- `MP` (matrix segment)
-- `NP`
-- `NS`
-- `PA`
-- `PB1`
-- `PB2`
+Each of the eight `Reassortment_` segment columns reports the best database
+match for that segment. The headers are `Reassortment_PB2`, `Reassortment_PB1`,
+`Reassortment_PA`, `Reassortment_HA`, `Reassortment_NP`, `Reassortment_NA`,
+`Reassortment_MP` (matrix), and `Reassortment_NS`.
 
 All combined segment consensuses are searched with BLASTN against the configured
 reassortment database. For each segment, the hit with the highest percent
@@ -228,17 +221,14 @@ for the threshold, reference annotation rules, and FASTA input requirements.
 
 | Column | What it contains | How it is calculated |
 | --- | --- | --- |
-| `Reassortment` | Compact compatibility result: `No`, `Yes`, or `Unknown`. | `Unknown` when any expected segment is missing, below 80%, or lacks reference metadata. Otherwise `No` when all accepted segments match one `(origin, subtype, strain)` profile, and `Yes` when more than one profile is represented. |
-| `Conclusion` | Seasonal-human review decision and reasons. | `CONSISTENT` only when all eight segments have accepted, fully annotated `HUMAN-SEASONAL` matches of one subtype or B lineage; different reference strains are allowed. Every other case is `ALERT`, including missing/low-identity segments, unknown metadata, other origins, and mixed subtypes. |
-| `Origins` | Distinct origins among accepted segment hits. | Unique, sorted database annotations joined with `;`, excluding missing/low hits. |
-| `Subtypes` | Distinct reference subtypes among accepted segment hits. | Unique, sorted database annotations joined with `;`. This can differ from singular `Subtype`. |
-| `ReferenceStrains` | Distinct reference strain names among accepted segment hits. | Unique, sorted accepted reference annotations joined with `;`. |
+| `Reassortment_Status` | Seasonal-human similarity screen. | `CONSISTENT` for eight fully annotated seasonal-human hits of one subtype, `INCOMPLETE` for evidence gaps alone, and `ALERT` for a non-seasonal-human origin annotation or discordant known origins or subtypes. |
+| `Reassortment_Reasons` | Findings behind the status. | Lists conflicts and missing evidence, including the affected segments. |
+| `Reassortment_Origins` | Distinct known origins among accepted hits. | Sorted database annotations joined with `;`. |
+| `Reassortment_Subtypes` | Distinct known reference subtypes among accepted hits. | Sorted database annotations joined with `;`. The sample's HA/NA call is in `Subtype`. |
+| `Reassortment_ReferenceStrains` | Distinct known reference strains among accepted hits. | Sorted database annotations joined with `;`. |
 
-This is a database-similarity screen, not a phylogenetic reassortment analysis.
-It does not infer an ancestral reassortment event or statistical support.
-`Reassortment` retains its reference-profile rule, so multiple seasonal-human
-reference strains of one subtype can produce `Reassortment=Yes` alongside a
-`CONSISTENT` conclusion.
+This shared screen compares against a seasonal-human reference pattern in avian runs as well.
+An alert flags a reference-match pattern for review.
 
 ## Reference-difference columns
 
@@ -394,7 +384,7 @@ segments are joined with `|`; for example:
 HA:MS|PB1:FS,LC|NP:LC
 ```
 
-The QC summary does not inspect `Conclusion`, `Reassortment`, FluMut effects,
+The QC summary does not inspect `Reassortment_Status`, FluMut effects,
 antiviral review fields, GenIn2 genotype, `X` residues, the singular subtype,
 or Nextclade's overall status text. Therefore a blank QC summary does not mean
 that every other report field is unremarkable.
@@ -415,15 +405,11 @@ The example row illustrates several independent analyses:
 - Both HA mixed-site fields are zero and both frameshift fields say
   `No frameShifts`, so the shown fields do not trigger `MS` or `FS`.
   Consequently `NGS_QC_Sum` and `GISAID_Comment` can be blank.
-- `HA=Missing` belongs to the independent reassortment-database screen. It
-  does **not** mean the sample lacks an HA consensus: the row has 91.44% HA
-  non-`N` coverage and an HA-derived H5 subtype call.
-- `Conclusion=ALERT - missing segments: HA; subtype
-  discordance: H1N1,H3N2` summarises the reassortment reference matches, not
-  the direct H5N1 subtype call. The other segments' best database matches were
-  annotated as human H1N1 and H3N2 references.
-- `Reassortment=Unknown` follows automatically because an expected segment was
-  missing from that screen.
+- The mock row's historical `HA=Missing` corresponds to `Reassortment_HA=Missing`.
+  The sample has 91.44% HA non-`N` coverage and an HA-derived H5 subtype call.
+- Under the current rules, the mock row produces `Reassortment_Status=ALERT`
+  because accepted segments match both H1N1 and H3N2 references. The reasons
+  field also records missing HA. Missing HA alone would yield `INCOMPLETE`.
 - `DR_Res_Oseltamivir`, `DR_Res_Zanamivir`, `DR_Res_Peramivir`, and
   `DR_Res_Laninamivir` are all `AARI` because they are all derived from the
   same matched NA mutation list containing `S247N`.

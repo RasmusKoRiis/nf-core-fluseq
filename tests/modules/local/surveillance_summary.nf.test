@@ -43,7 +43,8 @@ nextflow_process {
                 {
                     def reassortmentLines = path(process.out.reassortment_summary.get(0)).text.trim().readLines()
                     assert reassortmentLines.size() == 2
-                    assert reassortmentLines[1].contains("SAMPLE1	Detected	2	LineageA;LineageB")
+                    assert reassortmentLines[0].split("\t").drop(1).every { it.startsWith("Reassortment_") }
+                    assert reassortmentLines[1].contains("SAMPLE1	INCOMPLETE	missing segments: NS	2	LineageA;LineageB")
                 },
                 {
                     def resistanceLines = path(process.out.resistance_summary.get(0)).text.trim().readLines()
@@ -53,12 +54,12 @@ nextflow_process {
                 },
                 {
                     def summary = jsonSlurper.parseText(path(process.out.sample_summary.get(0)).text)
-                    assert summary.schema_version == "1.0.0"
+                    assert summary.schema_version == "2.0.0"
                     assert summary.samples.size() == 1
                     assert summary.samples[0].mode == "human-fastq"
                     assert summary.samples[0].subtype == "H1N1"
                     assert summary.samples[0].mixed_infection.status == "flagged"
-                    assert summary.samples[0].reassortment.status == "Detected"
+                    assert summary.samples[0].reassortment.status == "INCOMPLETE"
                     assert summary.samples[0].subtype_confidence.HA.level == "low"
                     assert summary.samples[0].subtype_confidence.NA.level == "low"
                 }

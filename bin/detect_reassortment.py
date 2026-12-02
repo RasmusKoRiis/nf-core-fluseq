@@ -15,7 +15,7 @@ This is a similarity-based screen, not a phylogenetic reassortment analysis.
 
 import argparse
 import re
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Tuple
 
 import pandas as pd
 
@@ -282,31 +282,33 @@ def join_values(values: Iterable[str]) -> str:
     return ";".join(cleaned) if cleaned else UNKNOWN
 
 
-def build_conclusion(accepted: List[Dict[str, str]], missing: List[str], low: List[str]) -> str:
-    """Create an actionable conclusion with semicolon-separated lists for CSV consumers."""
+def screen_status(accepted: List[Dict[str, str]], missing: List[str], low: List[str]) -> Tuple[str, str]:
+    """Classify the available reference hits and retain gaps in the evidence separately."""
     origins = {hit["origin"] for hit in accepted if hit["origin"] != UNKNOWN}
     subtypes = {hit["subtype"] for hit in accepted if hit["subtype"] != UNKNOWN}
     metadata_missing = [hit["segment"] for hit in accepted if UNKNOWN in (hit["origin"], hit["subtype"], hit["strain"])]
     non_seasonal = sorted(origins - {SEASONAL_HUMAN})
 
-    reasons = []
+    gaps = []
     if missing:
-        reasons.append(f"missing segments: {';'.join(missing)}")
+        gaps.append(f"missing segments: {';'.join(missing)}")
     if low:
-        reasons.append(f"low-identity segments: {';'.join(low)}")
+        gaps.append(f"low-identity segments: {';'.join(low)}")
     if metadata_missing:
-        reasons.append(f"reference metadata missing for: {';'.join(metadata_missing)}")
-    if non_seasonal:
-        reasons.append(f"origin(s) not confirmed seasonal human: {';'.join(non_seasonal)}")
-    if len(origins) > 1:
-        reasons.append(f"mixed origins: {';'.join(sorted(origins))}")
-    if len(subtypes) > 1:
-        reasons.append(f"subtype discordance: {';'.join(sorted(subtypes))}")
-    if reasons:
-        return "ALERT - " + "; ".join(reasons)
+        gaps.append(f"reference metadata missing for: {';'.join(metadata_missing)}")
 
-    subtype = next(iter(subtypes))
-    return f"CONSISTENT - all eight segments match {SEASONAL_HUMAN} {subtype} references"
+    alerts = []
+    if non_seasonal:
+        alerts.append(f"origin(s) not confirmed seasonal human: {';'.join(non_seasonal)}")
+    if len(origins) > 1:
+        alerts.append(f"mixed origins: {';'.join(sorted(origins))}")
+    if len(subtypes) > 1:
+        alerts.append(f"subtype discordance: {';'.join(sorted(subtypes))}")
+    if alerts:
+        return "ALERT", "; ".join(alerts + gaps)
+    if gaps:
+        return "INCOMPLETE", "; ".join(gaps)
+    return "CONSISTENT", ""
 
 
 def parse_args() -> argparse.Namespace:
@@ -370,9 +372,10 @@ def main() -> None:
     low = []
 
     for segment in EXPECTED_SEGMENTS:
+        column = f"Reassortment_{segment}"
         candidates = best[best["segment"] == segment]
         if candidates.empty:
-            row[segment] = "Missing"
+            row[column] = "Missing"
             missing.append(segment)
             continue
 
@@ -384,11 +387,11 @@ def main() -> None:
         percentages = f"M:{identity:.1f}%/N:{n_content[query_id]:.1f}%"
         reference = format_reference(hit)
         if identity < IDENTITY_THRESHOLD:
-            row[segment] = f"TooLow({percentages}):{reference}"
+            row[column] = f"TooLow({percentages}):{reference}"
             low.append(segment)
             continue
 
-        row[segment] = f"{reference}({percentages})"
+        row[column] = f"{reference}({percentages})"
         accepted.append(
             {
                 "segment": segment,
@@ -398,17 +401,10 @@ def main() -> None:
             }
         )
 
-    metadata_complete = all(UNKNOWN not in (hit["origin"], hit["subtype"], hit["strain"]) for hit in accepted)
-    reference_profiles = {(hit["origin"], hit["subtype"], hit["strain"]) for hit in accepted}
-    if missing or low or not metadata_complete:
-        row["Reassortment"] = "Unknown"
-    else:
-        row["Reassortment"] = "No" if len(reference_profiles) == 1 else "Yes"
-
-    row["Conclusion"] = build_conclusion(accepted, missing, low)
-    row["Origins"] = join_values(hit["origin"] for hit in accepted)
-    row["Subtypes"] = join_values(hit["subtype"] for hit in accepted)
-    row["ReferenceStrains"] = join_values(hit["strain"] for hit in accepted)
+    row["Reassortment_Status"], row["Reassortment_Reasons"] = screen_status(accepted, missing, low)
+    row["Reassortment_Origins"] = join_values(hit["origin"] for hit in accepted)
+    row["Reassortment_Subtypes"] = join_values(hit["subtype"] for hit in accepted)
+    row["Reassortment_ReferenceStrains"] = join_values(hit["strain"] for hit in accepted)
 
     pd.DataFrame([row]).to_csv(args.output, index=False)
 
