@@ -119,6 +119,25 @@ def test_provisional_and_unknown_subclades_remain_labelled():
     assert assess(Characterisation_Status="Review - incomplete subclade call")["subclade_status"] == "Provisional"
     assert assess(Subclade_Nomenclature_Subclade_Match_Fraction="NA")["subclade_status"] == "Match not assessed"
     assert assess(Subclade_Nomenclature_Subclade="NA")["subclade_status"] == "Unavailable"
+    assert (
+        assess(Subclade_Nomenclature_Closest_Subclade_Missing_Mutations="unmatched")["subclade_status"] == "Provisional"
+    )
+
+
+def test_html_displays_partial_candidate_alongside_exact_parent(tmp_path):
+    row = sample(
+        Subclade_Nomenclature_Subclade="K",
+        Subclade_Nomenclature_Subclade_Missing_Mutations="NA",
+        Subclade_Nomenclature_Closest_Subclade="K.3",
+        Subclade_Nomenclature_Closest_Subclade_Match_Fraction="0.957",
+        Subclade_Nomenclature_Closest_Subclade_Missing_Mutations="unmatched child rules",
+    )
+    report = qc.build_report(write_csv(tmp_path / "run.csv", [row]))
+    assert report["samples"][0]["subclade_status"] == "Exact rule match"
+    html = qc.render(report, TEMPLATE.read_text())
+    assert "<dt>Closest candidate</dt><dd>K.3</dd>" in html
+    assert "<dt>Closest candidate match fraction</dt><dd>0.957</dd>" in html
+    assert "<dt>Closest candidate missing mutations</dt><dd>unmatched child rules</dd>" in html
 
 
 def test_aliases_denominators_zero_and_missing_depth(tmp_path):

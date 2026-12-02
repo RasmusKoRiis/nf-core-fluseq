@@ -119,12 +119,17 @@ def summarise_sample(row, fields):
     provisional = bool(
         (fraction is not None and fraction < 1)
         or (char_fraction is not None and char_fraction < 1)
-        or clean(row.get("Subclade_Nomenclature_Closest_Subclade_Missing_Mutations"))
+        or clean(
+            row.get(
+                "Subclade_Nomenclature_Subclade_Missing_Mutations",
+                row.get("Subclade_Nomenclature_Closest_Subclade_Missing_Mutations"),
+            )
+        )
         or clean(row.get("Characterisation_Missing_Subclade_Mutations"))
         or "review" in char_status.lower()
         or clean(row.get("Characterisation_Result")).lower().startswith("provisional:")
     )
-    if subclade:
+    if subclade and subclade.lower() != "unassigned":
         call_status = "Provisional" if provisional else ("Exact rule match" if fraction == 1 else "Match not assessed")
     else:
         call_status = "Unavailable"
@@ -153,6 +158,11 @@ def summarise_sample(row, fields):
         "subclade": subclade,
         "subclade_status": call_status,
         "subclade_match_fraction": fraction,
+        "closest_subclade": clean(row.get("Subclade_Nomenclature_Closest_Subclade")),
+        "closest_subclade_match_fraction": number(row.get("Subclade_Nomenclature_Closest_Subclade_Match_Fraction"), 1),
+        "closest_subclade_missing_mutations": clean(
+            row.get("Subclade_Nomenclature_Closest_Subclade_Missing_Mutations")
+        ),
         "characterisation_status": char_status,
         "reference_virus": clean(row.get("Characterisation_Reference_Virus")),
         "characterisation_provisional": provisional,
@@ -300,6 +310,12 @@ def render(report, template):
             "IRMA read flow": "; ".join(f"{key}: {fmt(value, precision=5)}" for key, value in sample["irma"].items())
             or "Unavailable",
         }
+        if sample["closest_subclade"] and sample["closest_subclade"] != sample["subclade"]:
+            info["Closest candidate"] = sample["closest_subclade"]
+            info["Closest candidate match fraction"] = fmt(sample["closest_subclade_match_fraction"], precision=3)
+            info["Closest candidate missing mutations"] = (
+                sample["closest_subclade_missing_mutations"] or "None reported"
+            )
         detail = "".join(f"<dt>{esc(key)}</dt><dd>{esc(value)}</dd>" for key, value in info.items())
         subclade = esc(sample["subclade"] or "Unavailable")
         if sample["subclade"]:

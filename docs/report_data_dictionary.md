@@ -295,19 +295,28 @@ reference (match +2, mismatch −1, gap −5), translates profile features, and
 compares observed nucleotide and amino-acid states with hierarchical defining
 mutation rules.
 
-| Suffix after `Subclade_Nomenclature_`                                                         | Meaning                                                                          |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `Profile`; `Source`                                                                           | Selected virus profile and rule repository                                       |
-| `Clade`; `Clade_Long`; `Subclade`; `Lineage_Path`                                             | Assigned labels and parent path                                                  |
-| `Key_Mutations`; `Lineage_Additive_Mutations`; `Lineage_Key_Mutations`; `Clade_Key_Mutations` | Observed rule-defining mutations at different hierarchy levels                   |
-| `Closest_Subclade`; `Closest_Subclade_Missing_Mutations`; `Unique_Mutations`                  | Best incomplete match, missing defining states, and observed non-lineage changes |
-| `Subclade_Match_Fraction`; `Clade_Match_Fraction`                                             | Matched rules divided by evaluated rules, rounded to three decimals              |
+| Suffix after `Subclade_Nomenclature_`                                                       | Meaning                                                                                                     |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Profile`; `Source`                                                                         | Selected virus profile and rule repository                                                                  |
+| `Clade`; `Clade_Long`; `Subclade`; `Lineage_Path`                                           | Assigned labels and parent path                                                                             |
+| `Key_Mutations`; `Lineage_Key_Mutations`; `Clade_Key_Mutations`                             | Rules matched directly for the assigned subclade, across its lineage, and for its linked clade              |
+| `Lineage_Additive_Mutations`                                                                | Expected rules for the assigned lineage, grouped by the ancestor contributing each state                    |
+| `Subclade_Match_Fraction`; `Subclade_Missing_Mutations`                                     | Fraction of the assigned lineage's rules matched and the expected states that failed                        |
+| `Closest_Subclade`; `Closest_Subclade_Match_Fraction`; `Closest_Subclade_Missing_Mutations` | Candidate with the most matched rules, its own fraction, and its own missing states                         |
+| `Clade_Match_Fraction`; `Unique_Mutations`                                                  | Fraction of linked clade rules matched, and observed changes outside the assigned lineage's expected states |
 
-Candidates are ranked by matched-rule count, match fraction, hierarchy depth,
-rule-set size, and name. Although the internal caller marks a non-exact result
-as unassigned, the report currently writes the best candidate into both
-`Subclade` and `Closest_Subclade`; missing defining mutations and the match
-fraction must therefore be checked before treating the label as an exact call.
+The primary `Subclade` has the highest fraction of matching lineage rules.
+Ties favour the larger matched-rule count. `Closest_Subclade` uses the
+matched-rule count first and the fraction second. Remaining ties favour greater
+lineage depth, larger rule sets, then descending label order. The caller ranks
+using unrounded fractions and writes three decimal places. If every candidate is
+partial, the highest-fraction call is provisional. If no rule matches, the call
+is `Unassigned` and both subclade fractions are `NA`.
+
+For example, K matching 43/43 and K.3 matching 44/46 gives a primary call of K
+(`1.000`) and a closest candidate of K.3 (`0.957`). Only the closest-candidate
+missing-mutations field lists the two failed K.3 rules. Earlier reports used
+the count-ranked candidate for both labels and had a single subclade fraction.
 These genetic labels facilitate surveillance and do not necessarily
 represent distinct phenotypes. Because the workflow downloads the current
 `main` branch, rule revisions can change results unless the downloaded rules
@@ -336,8 +345,9 @@ from that ancestor as `Characterisation_Guideline_Extra_Mutations`.
 | `Characterisation_Subclade_Match_Fraction`; `Characterisation_Missing_Subclade_Mutations`     | Evidence copied from the seasonal subclade call                                                                                                  |
 | `Characterisation_Guideline_Source`                                                           | Characterisation CSV filename used for the result                                                                                                |
 
-When defining mutations are missing or the subclade match fraction is below
-one, the result is prefixed with `Provisional:` and must be reviewed. The
+When the primary call has missing rules or its fraction is below one, its
+reference-virus result is prefixed with `Provisional:`. The characterisation
+and QC status use the primary call's evidence. The
 current B/Yamagata table contains no reporting-category rows, so the analysis
 does not invent a primary reference-virus category; it can report the closest
 non-reporting reference only when a Yamagata clade is available. These calls

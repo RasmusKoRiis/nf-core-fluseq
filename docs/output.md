@@ -41,7 +41,7 @@ With `--file human-fasta --drug_resistance_only`, `report/<runid>_drug_resistanc
 - `subtyping/` contains HA/NA BLAST hit tables, subtype calls, status records, and diagnostic error text when classification is incomplete.
 - `genotyping/` and `reassortment/` contain per-sample CSV/TSV classifications and the segment-level evidence used by avian and full FASTA reporting.
 - `nextclade/` contains raw Nextclade CSV output, translated coding sequences, filtered mutation tables, summaries, and normalized amino-acid mutation CSV files.
-- `subclade/` contains seasonal nomenclature calls. These depend on the pinned rules and Nextclade results used for the run.
+- `subclade/` contains seasonal HA nomenclature calls and the closest candidate's evidence. The caller evaluates the HA sequence against the nomenclature rules downloaded for that run.
 - `flumut/` and `genin2/` contain tool-native annotations plus the converted or trimmed CSV files consumed by final reporting.
 - `surveillance/` contains `segment_qc.tsv`, `reassortment_summary.tsv`, `resistance_summary.tsv`, and `sample_summary.json`.
 - `fastqc/` and `multiqc/` contain raw-read QC reports for FASTQ modes. MultiQC summarizes technical evidence; it does not replace review of failed tasks or the final influenza report.
