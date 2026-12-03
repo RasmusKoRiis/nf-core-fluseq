@@ -148,6 +148,8 @@ def summarise_sample(row, fields):
         "reported_qc": raw_qc,
         "review_reasons": reasons,
         "coverage": cov,
+        "internal_barcode": {key.removeprefix("Internal_Barcode_"): clean(value) or "Unavailable"
+                             for key, value in row.items() if key.startswith("Internal_Barcode_")},
         "segment_reads": {seg: number(row.get(f"DEPTH_{seg}")) for seg in SEGMENTS},
         "nextclade_qc": nextclade,
         "missing_nextclade_qc": absent,
@@ -313,6 +315,10 @@ def render(report, template):
             "IRMA read flow": "; ".join(f"{key}: {fmt(value, precision=5)}" for key, value in sample["irma"].items())
             or "Unavailable",
         }
+        if sample["internal_barcode"]:
+            info["Native V14 internal barcode screen"] = ", ".join(
+                f"{key.replace('_', ' ')}: {value}" for key, value in sample["internal_barcode"].items()
+            )
         if sample["reassortment_reasons"]:
             info["Reassortment reasons"] = sample["reassortment_reasons"]
         if sample["closest_subclade"] and sample["closest_subclade"] != sample["subclade"]:

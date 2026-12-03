@@ -45,7 +45,7 @@ process FASTA_CONFIGURATION {
     for fasta_file in \$(ls ${fasta_files}); do
        
        
-        id=\$(echo "\$fasta_file" | sed 's/_.*//')
+        id="${meta.id}"
 
         number=\$(echo "\$fasta_file" | sed 's/.*_//' | sed 's/\\.fa//' | xargs printf "%02d")
         subtype=\$(cat ${subtype} )

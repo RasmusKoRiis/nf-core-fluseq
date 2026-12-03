@@ -22,6 +22,7 @@ __pycache__/
 
 # Large/reference assets managed outside Git
 assets/*
+!assets/native_v14_96.tsv
 !assets/characterisation_guidelines/
 !assets/characterisation_guidelines/*.csv
 !assets/master_csv/

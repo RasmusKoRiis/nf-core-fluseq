@@ -1,0 +1,44 @@
+name: native_barcode_qc
+description: Audit internal Native V14 barcode sequences before trimming and optionally exclude flank-supported reads.
+keywords: [nanopore, barcode, quality control]
+tools:
+  - perl:
+      description: Scan FASTQ records for kit-specific sequence and flanking context.
+      homepage: https://www.perl.org/
+input:
+  - - meta:
+        type: map
+        description: Sample identifier and optional assigned barcode.
+    - fastq:
+        type: file
+        description: Merged gzip FASTQ.
+  - mode:
+      type: string
+      description: audit or filter.
+  - kit:
+      type: file
+      description: Native V14 barcode sequence table.
+  - scanner:
+      type: file
+      description: Internal barcode screening script.
+output:
+  report:
+    - report:
+        type: file
+        description: Sample-level screen counts.
+        pattern: ${meta.id}_internal_barcode.csv
+  reads:
+    - - meta:
+          type: map
+          description: Sample metadata.
+      - reads:
+          type: file
+          description: Retained reads in filter mode.
+          pattern: retained.fastq.gz
+  versions:
+    - versions:
+        type: file
+        description: Software versions.
+        pattern: versions.yml
+authors: ["@RasmusKoRiis"]
+maintainers: ["@RasmusKoRiis"]

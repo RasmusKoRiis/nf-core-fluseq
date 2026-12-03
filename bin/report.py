@@ -29,10 +29,11 @@ samplesheet = sys.argv[1]
 
 # Load sample sheet (TSV)
 samplesheet_df = pd.read_csv(samplesheet, sep="\t", dtype=str)
-samplesheet_df.rename(columns={"SequenceID": "Sample"}, inplace=True)
-# Drop Barcode if present
-if "Barcode" in samplesheet_df.columns:
-    samplesheet_df = samplesheet_df.drop(columns=["Barcode"])
+id_col = next(name for name in ("SequenceID", "sample_id", "sample", "Sample") if name in samplesheet_df)
+samplesheet_df.rename(columns={id_col: "Sample", "barcode": "Barcode", "pool": "Pool"}, inplace=True)
+samplesheet_df["Sample"] = (samplesheet_df["Sample"].str.strip().str.replace(r"\s+", "_", regex=True)
+                            .str.replace("!", "-", regex=False))
+samplesheet_df = samplesheet_df.drop_duplicates()
 
 # Collect all CSVs in CWD (data reports)
 csv_files = glob.glob("*.csv")
@@ -228,19 +229,13 @@ if mammalian_cols:
     merged_data = merged_data.drop(columns=mammalian_cols)
 
 # ────────────────────────── Column order & new samples ─────
-# Put Sample + Sekvens_Resultat first, rest after (alphabetical stable order)
+# Laboratory metadata belongs to the matching sample, including samples with analysis results.
 front = ["Sample", "Sekvens_Resultat"]
-others = [c for c in merged_data.columns if c not in front]
-merged_data = merged_data[front + sorted(others)]
+metadata = samplesheet_df.set_index("Sample", verify_integrity=True)
+merged_data = merged_data.set_index("Sample", verify_integrity=True)
+sample_order = merged_data.index.union(metadata.index, sort=False)
+merged_data = merged_data.combine_first(metadata).reindex(sample_order).reset_index()
 
-# Add samples present in samplesheet but not yet in merged_data
-new_samples = samplesheet_df[~samplesheet_df["Sample"].isin(merged_data["Sample"])]
-merged_data = pd.concat([merged_data, new_samples], ignore_index=True)
-
-# Ensure all columns from both frames are present and ordered: keep current order + any extras from new_samples
-extra_cols = [c for c in new_samples.columns if c not in merged_data.columns]
-for c in extra_cols:
-    merged_data[c] = "NA"
 # Reindex to front + sorted others again to keep consistent layout
 others = [c for c in merged_data.columns if c not in front]
 merged_data = merged_data[front + sorted(others)]

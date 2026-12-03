@@ -46,7 +46,7 @@ input:
       description: Consensus FASTA files passing quality filtering.
   - irma_depth:
       type: file
-      description: IRMA read statistics CSV files.
+      description: IRMA read statistics and optional Native V14 screen reports.
   - seq_instrument:
       type: string
       description: Sequencing instrument label for report metadata.
@@ -72,6 +72,11 @@ output:
         description: Consensus FASTA files passing the quality threshold, with associated QC data where
           emitted.
         pattern: ${runid}.fasta
+  segment_qc:
+    - segment_qc:
+        type: file
+        description: Segment-level counts, sources, relative read percentages and review flags.
+        pattern: ${runid}_segment_qc.tsv
   versions:
     - versions:
         type: file

@@ -15,6 +15,7 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | `flumut/`        | FluMut markers, mutation, literature, and converted files.                                           |
 | `genin2/`        | GenIn2 results and the slim report used by avian reporting.                                          |
 | `surveillance/`  | Surveillance summaries for full human FASTA, avian FASTA, and avian FASTQ runs.                      |
+| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                  |
 | `fastqc/`        | Raw-read FastQC results for FASTQ modes.                                                             |
 | `multiqc/`       | MultiQC report and data for FASTQ modes.                                                             |
 | `pipeline_info/` | Execution metadata, software versions, parameters, and reference checksums.                          |
@@ -27,7 +28,7 @@ The final report combines sample identity, subtype, segment coverage, IRMA stati
 
 For the full avian FASTA report, see the dedicated [avian FASTA report column dictionary](avian_fasta_report_columns.md), which documents every field in the example operational report and its calculation.
 
-Human FASTQ runs also publish `reporthuman/<runid>_qc.html` and
+Human FASTQ runs publish `reporthuman/<runid>_segment_qc.tsv` with the per-segment review evidence. They also publish `reporthuman/<runid>_qc.html` and
 `reporthuman/<runid>_qc.json` automatically. These provide an offline run QC
 assessment, searchable sample review, segment coverage/read-count summaries,
 and an overview of reported subtypes and characterisation. See the

@@ -33,7 +33,7 @@ must not be interpreted as a new algorithm without a corresponding source row.
 | `Coverage-<SEGMENT>`                                                                                     | Percent of selected denominator containing a non-`N` consensus character                                   | IRMA amended consensus and `coverage_finder.py`                       | Segment detection is applied to sequence text rather than its header; denominator normally falls back to observed sequence length |
 | `IRMA_<STAT>`; `DEPTH_<SEGMENT>`                                                                         | IRMA read-flow counts, alternate-match noise ratio, and stage-4 segment read counts                        | IRMA `READ_COUNTS.txt` and `sequence_quality.py`                      | `DEPTH_<SEGMENT>` is not mean per-base depth; absent IRMA records become zero                                                     |
 | `clade`; `clade NA`; `legacy-clade`; `subclade`; `glycosylation`; `HA_glycosylation_{1,2,3}`             | Nextclade clade and motif annotations                                                                      | Nextclade dataset-specific analysis                                   | Meaning changes with dataset and revision                                                                                         |
-| `Nextclade QC <PROTEIN>`; `Nextclade Mixed Sites <PROTEIN>`                                              | Segment/protein QC status and mixed-site count                                                             | Nextclade `qc.overallStatus` and `qc.mixedSites.totalMixedSites`      | HA and M values are copied into both protein columns, so downstream mixed-site sums double them                                   |
+| `Nextclade QC <PROTEIN>`; `Nextclade Mixed Sites <PROTEIN>`                                              | Segment/protein QC status and mixed-site count                                                             | Nextclade `qc.overallStatus` and `qc.mixedSites.totalMixedSites`      | HA and M values are copied into both protein columns. Human FASTQ QC uses one count per segment                                   |
 | `aaDeletions <PROTEIN>`; `aaInsertions <PROTEIN>`; `frameShifts <PROTEIN>`                               | Reference-relative amino-acid indels and coding-frame disruptions                                          | Nextclade alignment, translation, and mutation calling                | Calls depend on consensus quality, reference coordinates, and alignment                                                           |
 | `<PROTEIN> Differences <REFERENCE>`; `NS1 Differences human`; `SigPep Differences human`                 | Amino-acid substitutions relative to a named reference family                                              | Nextclade translations followed by `mutation_finder.py`               | These are reference differences, not necessarily important or causal mutations                                                    |
 | `M2 inhibtion mutations`; `NA inhibtion mutations`; `PA inhibtion mutations`; `DR_Res_*`; `DR_*_Mut`     | Lookup matches, drug reporting codes, and mutation detail                                                     | Local Excel lookup table, `table_lookup.py`, and `report.py`          | Genotypic lookup is not a phenotypic susceptibility test; historical `inhibtion` spelling is retained                             |
@@ -152,8 +152,7 @@ The report transformer reads these native Nextclade fields:
 HA and M annotations are split into protein-specific columns (`HA1`/`HA2` and
 `M1`/`M2`). The converter copies the same segment-level QC status, mixed-site
 count, frameshift, insertion, and deletion value into both protein columns.
-Consequently, final QC sums the HA and M mixed-site count twice: two mixed sites
-in HA or M become a sum of four and pass the `MS > 3` trigger.
+Human FASTQ QC counts those copies once. Legacy and FASTA QC sum the protein fields.
 `HA_glycosylation_1` through `_3` are storage chunks of at most 22
 comma-separated glycosylation entries each; they are not three biological
 classes. Missing calls are rendered as strings such as `No frameShifts` or
@@ -360,8 +359,12 @@ order HA, NA, MP, NP, NS, PA, PB1, PB2:
 - `LC` (low coverage): coverage is absent, non-numeric, or below 80%;
 - `FS` (frame shift): any protein field for that segment has a non-missing value
   other than exactly `No frameShifts`;
-- `MS` (mixed sites): the sum of the segment's protein-specific Nextclade mixed
-  site counts is greater than 3.
+- `MS` in human FASTQ marks at least three mixed sites in HA/NA or four in other
+  segments. A missing count falls back to the exported FASTA. FASTA-mode reports
+  use the legacy protein-column sum greater than three.
+- `LR` in human FASTQ marks exported segments with at most 0.02% of the other
+  pool members' reads for that segment. See [run QC](run_qc_report.md#human-fastq-segment-review)
+  for denominators, missing evidence and the segment TSV.
 
 Issues are written as `segment:codes` and joined with `|`, for example
 `HA:MS|PB1:FS,LC`. `GISAID_Comment` is `Review` when `NGS_QC_Sum` is non-empty

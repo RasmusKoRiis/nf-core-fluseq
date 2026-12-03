@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 
+import argparse
+
 import pandas as pd
-import sys
 
 
 def transform_string(s):
@@ -20,7 +21,7 @@ def ensure_columns(df: pd.DataFrame, cols, fill_value=pd.NA):
     return df
 
 
-def process_file(input_file, meta_id, segment, type_):
+def process_file(input_file, meta_id, segment, type_, preserve_missing=False):
     # Read the CSV file with proper delimiter
     df = pd.read_csv(input_file, delimiter=";")
 
@@ -58,7 +59,8 @@ def process_file(input_file, meta_id, segment, type_):
         filtered_df["frameShifts"] = filtered_df["frameShifts"].fillna("No frameShifts")
         filtered_df["aaDeletions"] = filtered_df["aaDeletions"].fillna("No aaDeletions")
         filtered_df["aaInsertions"] = filtered_df["aaInsertions"].fillna("No aaInsertions")
-        filtered_df["qc.mixedSites.totalMixedSites"] = filtered_df["qc.mixedSites.totalMixedSites"].fillna("0")
+        if not preserve_missing:
+            filtered_df["qc.mixedSites.totalMixedSites"] = filtered_df["qc.mixedSites.totalMixedSites"].fillna("0")
         summary_df = filtered_df.copy()
 
         # Split the Differences into HA1 / HA2 / SigPep
@@ -209,7 +211,8 @@ def process_file(input_file, meta_id, segment, type_):
         filtered_df["frameShifts"] = filtered_df["frameShifts"].fillna("No frameShifts")
         filtered_df["aaDeletions"] = filtered_df["aaDeletions"].fillna("No aaDeletions")
         filtered_df["aaInsertions"] = filtered_df["aaInsertions"].fillna("No aaInsertions")
-        filtered_df["qc.mixedSites.totalMixedSites"] = filtered_df["qc.mixedSites.totalMixedSites"].fillna("0")
+        if not preserve_missing:
+            filtered_df["qc.mixedSites.totalMixedSites"] = filtered_df["qc.mixedSites.totalMixedSites"].fillna("0")
 
         filtered_df["M1"] = filtered_df["Differences"].apply(
             lambda x: ",".join([i.replace("M1:", "") for i in str(x).split(",") if "M1" in i])
@@ -379,16 +382,14 @@ def process_file(input_file, meta_id, segment, type_):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
-        print("Usage: python script.py <input_file> <meta_id> <segment> <type_>")
-        sys.exit(1)
-
-    input_file = sys.argv[1]
-    meta_id = sys.argv[2]
-    segment = sys.argv[3]
-    type_ = sys.argv[4]
-
-    segment = transform_string(segment)
+    parser = argparse.ArgumentParser(description="Convert Nextclade results to FLUSEQ reports")
+    parser.add_argument("input_file")
+    parser.add_argument("meta_id")
+    parser.add_argument("segment")
+    parser.add_argument("type_")
+    parser.add_argument("--preserve-missing-mixed", action="store_true")
+    args = parser.parse_args()
+    segment = transform_string(args.segment)
     if segment == "MP":
         segment = "M"
-    process_file(input_file, meta_id, segment, type_)
+    process_file(args.input_file, args.meta_id, segment, args.type_, preserve_missing=args.preserve_missing_mixed)

@@ -152,9 +152,9 @@
     <section class="panel">
       <h2>Assessment rules and interpretation</h2>
       <ul>
-        <li><strong>Reported QC:</strong> <code>NGS_QC_Sum</code> is preserved. An empty cell means no reported flags; a missing column or NA-like value means unavailable. Source codes: LC = low or missing coverage; FS = frame shift; MS = mixed sites. The existing source rules use coverage &lt;80% and mixed-site sum &gt;3.</li>
+        <li><strong>Reported QC:</strong> <code>NGS_QC_Sum</code> is preserved. An empty cell means no reported flags; a missing column or NA-like value means unavailable. Source codes: LC = low or missing coverage; FS = frame shift; MS = mixed sites. LR = low pool-relative segment reads. For human FASTQ reports with segment evidence, MS starts at 3 sites for HA/NA and 4 elsewhere. LR flags exported segments at or below 0.02% of other pool members’ reads for that segment.</li>
         <li><strong>Additional review checks:</strong> any reported flag, missing NGS summary, coverage below 80% or missing/invalid coverage, non-good or missing expected Nextclade QC, or a reported GISAID comment prompts sample review. Coverage-MP takes precedence over Coverage-M. Values outside 0–100% are invalid. No flag is an absence of detected issues, rather than formal sample approval.</li>
-        <li><strong>Upstream limitations:</strong> missing frame-shift and mixed-site values can leave the source summary empty. HA and M mixed-site fields may duplicate segment values. This report preserves the source calls; it does not recalculate them. Read counts have no acceptance threshold here.</li>
+        <li><strong>Upstream limitations:</strong> missing frame-shift and mixed-site values can leave the source summary empty. The segment QC TSV records each check, its observed value and unavailable measurements. Older reports may use different mixed-site criteria.</li>
         <li><strong>Findings:</strong> characterisation and subclade labels describe reported genetic categories. Reassortment conclusions are similarity-screen flags. Drug lookup codes are displayed as reported. These fields do not establish antigenic phenotype, confirmed reassortment or clinical drug susceptibility.</li>
       </ul>
     </section>

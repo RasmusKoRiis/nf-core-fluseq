@@ -60,6 +60,7 @@ include { REPORT_QC_HTML              } from '../modules/local/report_qc_html/ma
 include { TECHNICAL                   } from '../modules/local/technical/main'
 include { DEPTH_ANALYSIS              } from '../modules/local/depth_analysis/main'
 include { BASERATIO                   } from '../modules/local/baseratio/main'
+include { NATIVE_BARCODE_QC } from '../modules/local/native_barcode_qc/main'
 include { CHOPPER                     } from '../modules/local/chopper/main'
 include { REASSORTMENT                } from '../modules/local/reassortment/main'
 include { REFERENCE_PROVENANCE        } from '../modules/local/reference_provenance/main'
@@ -113,9 +114,25 @@ workflow HUMAN {
     // MODULE: Chopper
     //CQuality and length trim of FASTQ-sequences
 
-    CHOPPER (
-        CAT_FASTQ.out.reads
-    )
+    def barcodeMode = params.native_barcode_mode
+    if (!(barcodeMode in ['off', 'audit', 'filter'])) {
+        error "Unknown native_barcode_mode '${barcodeMode}'. Choose off, audit or filter."
+    }
+    ch_chopper_input = CAT_FASTQ.out.reads
+    ch_barcode_reports = Channel.empty()
+    if (barcodeMode != 'off') {
+        NATIVE_BARCODE_QC(CAT_FASTQ.out.reads, barcodeMode,
+            file("$projectDir/assets/native_v14_96.tsv", checkIfExists: true),
+            file("$projectDir/bin/native_barcode_qc.pl", checkIfExists: true))
+        ch_barcode_reports = NATIVE_BARCODE_QC.out.report
+        ch_versions = ch_versions.mix(NATIVE_BARCODE_QC.out.versions)
+        if (barcodeMode == 'filter') {
+            ch_chopper_input = NATIVE_BARCODE_QC.out.reads.ifEmpty {
+                error 'The Native V14 filter retained no reads in this run. See barcode_qc for per-sample counts.'
+            }
+        }
+    }
+    CHOPPER(ch_chopper_input)
    
 
     //
@@ -314,7 +331,7 @@ workflow HUMAN {
         runid,
         release_version,
         COVERAGE.out.filtered_fasta_report.collect(),
-        TECHNICAL.out.depth_files_report.collect(),
+        TECHNICAL.out.depth_files_report.mix(ch_barcode_reports).collect(),
         seq_instrument,
         Channel.value(file(params.input)),
         REASSORTMENT.out.genotype_report.collect(),

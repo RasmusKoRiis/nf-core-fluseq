@@ -20,7 +20,7 @@ process REPORTHUMAN {
     path(filtered_fasta)
     path(irma_depth)
     val seq_instrument
-    path(samplesheet)
+    path(samplesheet, stageAs: "input_sheet/*")
     path(reassortment_report)
     path(subclade_nomenclature_report)
     
@@ -28,6 +28,7 @@ process REPORTHUMAN {
 
     path("${runid}.csv"), emit: report
     path("${runid}.fasta"), emit: filtered_fasta
+    path("${runid}_segment_qc.tsv"), emit: segment_qc
     path "versions.yml", emit: versions
 
 
@@ -67,10 +68,10 @@ PY
     # Add Release Version column
     awk -v version="${release_version}" -v OFS=',' '{ if (NR == 1) { print \$0, "Release Version" } else { print \$0, version } }' ${runid}_temp3.csv > ${runid}_temp4.csv
 
-    report_QC_calculation.py ${runid}_temp4.csv -o ${runid}.csv
-
     #Merge all filtered fasta files to one
     cat ${filtered_fasta} > ${runid}.fasta
+    report_QC_calculation.py ${runid}_temp4.csv -o ${runid}.csv \\
+        --segment-fasta ${runid}.fasta --segment-qc ${runid}_segment_qc.tsv
 
     cat > versions.yml <<-END_VERSIONS
     "${task.process}":

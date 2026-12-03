@@ -178,6 +178,12 @@
                     "default": false,
                     "description": "Run the reduced human FASTA drug-resistance path."
                 },
+                "native_barcode_mode": {
+                    "type": "string",
+                    "enum": ["off", "audit", "filter"],
+                    "default": "filter",
+                    "description": "Human FASTQ Native V14 internal barcode screening. Filter drops whole reads with a flank-supported internal barcode."
+                },
                 "seq_quality_threshold": {
                     "type": "number",
                     "minimum": 0,
