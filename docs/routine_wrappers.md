@@ -1,7 +1,7 @@
 # Routine wrapper contract
 
 Wrapper copies are maintained outside this repository in
-`/home/rasmuskopperud.riis/Coding/flu-wrappers` and
+`/home/rasmuskopperud.riis/Coding/archive/flu-wrappers` and
 `/home/rasmuskopperud.riis/Coding/projects/ngs_scripts/fluseq`. These are separate files and
 currently differ in reference validation and download behaviour. The
 `ngs_scripts/fluseq/README.md` run examples use
@@ -96,7 +96,7 @@ check. Updates to those copies do not update `ngs_scripts/fluseq` automatically.
 
 ## Human mutation reference updates in the flu-wrappers copies
 
-Both human wrappers in `Coding/flu-wrappers` recursively download `references/human/` and
+Both human wrappers in `Coding/archive/flu-wrappers` recursively download `references/human/` and
 `references/human_vaccine/` from the selected `Sesongfiler/${SEASON}` directory on
 SMB. The subtype directories and FASTA filenames are preserved under
 `/mnt/tempdata/influensa_db/flu_seq_db/sequence_references/human/` and

@@ -2,7 +2,7 @@
 
 Reviewed: 2026-09-15.
 
-Wrapper: `/home/rasmuskopperud.riis/Coding/flu-wrappers/avianseq_fasta_wrapper.sh`.
+Wrapper: `/home/rasmuskopperud.riis/Coding/archive/flu-wrappers/avianseq_fasta_wrapper.sh`.
 
 ## Scope and status
 
@@ -35,7 +35,7 @@ checkout therefore do not establish what an operational run will execute.
 - Display help without loading Conda or contacting external services:
 
   ```bash
-  /home/rasmuskopperud.riis/Coding/flu-wrappers/avianseq_fasta_wrapper.sh --help
+  /home/rasmuskopperud.riis/Coding/archive/flu-wrappers/avianseq_fasta_wrapper.sh --help
   ```
 
 - `flock` is now required. The wrapper uses
