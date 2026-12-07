@@ -70,13 +70,11 @@ for _, row in filtered_df.iterrows():
     else:
         row_suffixes = set()
 
-    # Find intersection on suffix only (ignoring leading amino acid)
-    matching_suffixes = row_suffixes.intersection(sample_suffixes)
-
-    if matching_suffixes:
+    # A semicolon-separated workbook entry requires every listed mutation.
+    if row_suffixes and row_suffixes.issubset(sample_suffixes):
         matched_strings = set()
-        for suffix in matching_suffixes:
-            matched_strings.update(sample_suffix_map.get(suffix, []))
+        for suffix in row_suffixes:
+            matched_strings.update(sample_suffix_map[suffix])
 
         if sample_id in results_dict:
             # Directly update the set with matching mutations
