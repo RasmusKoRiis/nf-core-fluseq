@@ -159,6 +159,7 @@ def resolve_report_keys(existing, metadata_rows, report_rows, workflow):
     else:
         report_keys = {row.get("Key", "") for row in report_rows}
         relevant_sequences = {row.get("NGS_LW_ID", "") for row in metadata_rows if row["Key"] in report_keys}
+        relevant_sequences.update(report_keys)
     replacements = {}
     resolved_keys = set()
     for sequence, key in metadata_sequences.items():
@@ -226,6 +227,24 @@ def merge_tables(master, metadata, report, workflow, assets=ASSETS, nonempty_rep
                 raise MergeError(f"report: Sample maps to an unrelated provisional Key at row {number}")
             if row.get("Key", key) != key:
                 raise MergeError(f"report: Key and Sample disagree at row {number}")
+            row["Key"] = key
+    else:
+        for number, row in enumerate(report_rows, 2):
+            name = row.get("Key", "")  # The FASTA import mapping puts OriginalName here.
+            key = by_sequence.get(name)
+            if key is None or key == name:
+                continue
+            if name in meta:
+                raise MergeError(f"report: FASTA OriginalName matches different Key and NGS_LW_ID records at row {number}")
+            if name in existing:
+                # An older unmatched FASTA row used OriginalName as its Key.
+                old = existing[name]
+                uid = row.get("SampleID", "").strip()
+                if (key in existing or not uid or uid.upper() in {"NA", "N/A", "NAN", "NONE", "NULL", "-"}
+                        or uid != old.get("SampleID", "").strip() or old.get("NGS_LW_ID", "") not in ("", name)):
+                    raise MergeError(f"report: FASTA OriginalName matches different master records at row {number}")
+                existing[key] = dict(existing.pop(name), Key=key)
+                resolved_keys.add(key)
             row["Key"] = key
     incoming = index_rows(report_rows, "report")
     # Only samples in this report are changed or inserted. Metadata-only rows

@@ -107,6 +107,38 @@ def test_blank_metadata_preserved_and_optional_nonempty_report(tmp_path):
     assert row["INF_Res"] == "retained" and row["NC_HA_Subclade"] == "old"
 
 
+def test_fasta_original_name_matches_labware_sequence_and_retries(tmp_path):
+    master, metadata, _ = inputs(tmp_path)
+    report = save(tmp_path / "fasta.csv", table("SampleID;OriginalName", ["UID1", "SEQ-001"], ["UID3", "SEQ-003"]))
+    stats = merge.merge_files(master, metadata, report, "fasta")
+    rows = {row["Key"]: row for row in merge.read_table(master)[1]}
+    assert stats["without_metadata"] == 0 and stats["added"] == 1
+    assert rows["001"]["SampleID"] == "UID1" and rows["003"]["SampleID"] == "UID3"
+    assert not merge.merge_files(master, metadata, report, "fasta")["written"]
+
+
+def test_fasta_name_resolves_previous_unmatched_uid_when_metadata_arrives(tmp_path):
+    master = save(tmp_path / "master.csv", table("Key"))
+    metadata = save(tmp_path / "metadata.csv", table("RekvNr;NGS_LW_ID"))
+    report = save(tmp_path / "report.csv", table("OriginalName;SampleID", ["SEQ1", "UID1"]))
+    assert merge.merge_files(master, metadata, report, "fasta")["without_metadata"] == 1
+    save(metadata, table("RekvNr;NGS_LW_ID", ["0001", "SEQ1"]))
+    stats = merge.merge_files(master, metadata, report, "fasta")
+    row, = merge.read_table(master)[1]
+    assert row["Key"] == "0001" and row["NGS_LW_ID"] == "SEQ1"
+    assert stats["added"] == stats["without_metadata"] == 0
+
+
+def test_fasta_name_cannot_identify_two_specimens(tmp_path):
+    master, metadata, _ = inputs(tmp_path)
+    save(metadata, table("RekvNr;NGS_LW_ID", ["0001", "SEQ-003"], ["SEQ-003", "OTHER"]))
+    report = save(tmp_path / "fasta.csv", table("OriginalName;SampleID", ["SEQ-003", "UID3"]))
+    before = master.read_bytes()
+    with pytest.raises(merge.MergeError, match="different Key and NGS_LW_ID"):
+        merge.merge_files(master, metadata, report, "fasta")
+    assert master.read_bytes() == before
+
+
 @pytest.mark.parametrize("encoding", ["utf-8-sig", "cp1252", "utf-16"])
 @pytest.mark.parametrize("delimiter", [";", ",", "\t"])
 def test_csv_roundtrip(encoding, delimiter, tmp_path):
