@@ -352,7 +352,7 @@ workflow HUMAN {
     // MODULE: HTML run QC assessment from the completed human report
     //
     REPORT_QC_HTML (
-        REPORTHUMAN.out.report,
+        REPORTHUMAN.out.qc_inputs,
         Channel.value(file("$projectDir/bin/report_qc_html.py", checkIfExists: true)),
         Channel.value(file("$projectDir/bin/templates/report_qc.html", checkIfExists: true))
     )

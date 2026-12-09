@@ -77,6 +77,15 @@ output:
         type: file
         description: Segment-level counts, sources, relative read percentages and review flags.
         pattern: ${runid}_segment_qc.tsv
+  qc_inputs:
+    - - report:
+          type: file
+          description: Sample report paired with evidence from the same run.
+          pattern: ${runid}.csv
+      - segment_qc:
+          type: file
+          description: Per-segment QC evidence for the paired report.
+          pattern: ${runid}_segment_qc.tsv
   versions:
     - versions:
         type: file

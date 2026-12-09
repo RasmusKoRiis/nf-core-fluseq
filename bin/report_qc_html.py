@@ -8,11 +8,12 @@ import html
 import io
 import json
 import math
+import re
 from collections import Counter
 from pathlib import Path
 from statistics import median
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SEGMENTS = ("HA", "NA", "MP", "NP", "NS", "PA", "PB1", "PB2")
 PROTEINS = ("HA1", "HA2", "NA", "M1", "M2", "NP", "NS", "PA", "PB1", "PB2")
 MISSING = {"", "NA", "NAN", "NONE", "NULL", "N/A", "-"}
@@ -77,6 +78,75 @@ def read_csv(path):
         identifiers.add(sample)
         rows.append(row)
     return fields, rows, hashlib.sha256(raw).hexdigest()
+
+
+def reference_hit(row, segment):
+    aliases = ("MP", "M") if segment == "MP" else (segment,)
+    columns = [f"Reassortment_{alias}" for alias in aliases]
+    if not any(col in row for col in columns) and ("Conclusion" in row or "Reassortment" in row):
+        columns = aliases
+    raw = next((clean(row.get(col)) for col in columns if clean(row.get(col))), "")
+    hit = {"raw": raw, "state": "Unavailable", "origin": "", "subtype": ""}
+    if not raw:
+        return hit
+    if raw.casefold() == "missing":
+        hit["state"] = "No hit"
+    elif raw.startswith("TooLow"):
+        hit["state"] = "Low identity"
+    else:
+        reference = re.sub(r"\(M:[^()]*\)$", "", raw)
+        parts = [part.strip() for part in reference.split("|")]
+        if len(parts) == 3:
+            hit["origin"], hit["subtype"] = parts[:2]
+            hit["state"] = "Partial annotation" if any(
+                not clean(part) or part.upper() == "UNKNOWN" for part in parts
+            ) else "Reference hit"
+        else:
+            hit["state"] = "Reported text"
+    return hit
+
+
+def reported_lr_segments(summary):
+    flagged = set()
+    for entry in summary.split("|"):
+        segment, _, flags = entry.partition(":")
+        segment = segment.strip().upper()
+        if "LR" in {flag.strip().upper() for flag in flags.split(",")}:
+            flagged.add("MP" if segment == "M" else segment)
+    return [segment for segment in SEGMENTS if segment in flagged]
+
+
+def read_relative_reads(path, rows):
+    runs = {clean(row["Sample"]): clean(row.get("RunID")) for row in rows}
+    evidence = {}
+    raw = path.read_bytes()
+    source = {"filename": path.name, "sha256": hashlib.sha256(raw).hexdigest()}
+    if not rows and not raw.strip():
+        return evidence, source
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), delimiter="\t")
+    required = {"Sample", "Segment", "Relative_Reads_Status", "Relative_Reads_Pct", "Segment_Reads", "Other_Segment_Reads"}
+    if not required.issubset(reader.fieldnames or []):
+        raise ValueError(f"{path.name} lacks required segment QC columns.")
+    for row in reader:
+        if None in row or any(value is None for value in row.values()):
+            raise ValueError(f"Malformed segment QC record in {path.name} at line {reader.line_num}.")
+        sample = clean(row["Sample"])
+        segment = (row["Segment"] or "").strip()
+        segment = "MP" if segment == "M" else segment
+        run = clean(row.get("RunID"))
+        if sample not in runs or segment not in SEGMENTS or (run and runs[sample] and run != runs[sample]):
+            raise ValueError(f"{path.name} line {reader.line_num} does not match the run, sample or segment.")
+        by_segment = evidence.setdefault(sample, {})
+        if segment in by_segment:
+            raise ValueError(f"Duplicate segment QC evidence for {sample}, {segment}.")
+        by_segment[segment] = {
+            "status": clean(row["Relative_Reads_Status"]) or "Unavailable",
+            "percent": number(row["Relative_Reads_Pct"]),
+            "reads": number(row["Segment_Reads"]),
+            "other_reads": number(row["Other_Segment_Reads"]),
+            "pool": clean(row.get("Pool")),
+        }
+    return evidence, source
 
 
 def summarise_sample(row, fields):
@@ -146,6 +216,7 @@ def summarise_sample(row, fields):
         "qc_status": status,
         "reported_qc_status": reported_qc,
         "reported_qc": raw_qc,
+        "lr_segments": reported_lr_segments(raw_qc),
         "review_reasons": reasons,
         "coverage": cov,
         "internal_barcode": {key.removeprefix("Internal_Barcode_"): clean(value) or "Unavailable"
@@ -169,15 +240,22 @@ def summarise_sample(row, fields):
         "characterisation_provisional": provisional,
         "reassortment_status": clean(row.get("Reassortment_Status")),
         "reassortment_reasons": clean(row.get("Reassortment_Reasons")),
+        "reassortment_segments": {seg: reference_hit(row, seg) for seg in SEGMENTS},
         **({"reassortment_conclusion": clean(row["Conclusion"])} if "Conclusion" in row else {}),
         "resistance_codes": resistance,
         "irma": {key.removeprefix("IRMA_"): number(value) for key, value in row.items() if key.startswith("IRMA_")},
     }
 
 
-def build_report(path):
+def build_report(path, segment_qc=None):
     fields, rows, digest = read_csv(path)
+    if segment_qc is None:
+        companion = path.with_name(f"{path.stem}_segment_qc.tsv")
+        segment_qc = companion if companion.is_file() else None
+    evidence, evidence_source = read_relative_reads(segment_qc, rows) if segment_qc else ({}, None)
     samples = [summarise_sample(row, fields) for row in rows]
+    for sample in samples:
+        sample["relative_reads"] = evidence.get(sample["sample"], {})
     metadata = {
         column: sorted({clean(row.get(column)) for row in rows if clean(row.get(column))})
         for column in ("RunID", "Instrument ID", "Date", "Release Version")
@@ -225,9 +303,10 @@ def build_report(path):
         f"{sum(bool(s['missing_nextclade_qc']) for s in samples)} samples lack at least one expected Nextclade QC value.",
     ]
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generator_version": VERSION,
         "source": {"filename": path.name, "sha256": digest},
+        "segment_qc_source": evidence_source,
         "metadata": metadata,
         "assessment": status,
         "warnings": warnings,
@@ -241,6 +320,9 @@ def build_report(path):
         },
         "counts": {
             "samples": len(samples),
+            "reassortment_status": counts(s["reassortment_status"] or "Unavailable" for s in samples),
+            "lr_samples": sum(bool(s["lr_segments"]) for s in samples),
+            "lr_segments": sum(len(s["lr_segments"]) for s in samples),
             "reported_qc": reported,
             "assessment": assessed,
             "subtypes": subtype_counts,
@@ -280,6 +362,48 @@ def distribution(items):
     )
 
 
+def screen_row(sample, groups):
+    screen = sample["reassortment_status"] or "Unavailable"
+    tone = {"ALERT": "alert", "INCOMPLETE": "review", "CONSISTENT": "good"}.get(screen, "missing")
+    reason = sample["reassortment_reasons"] or sample.get("reassortment_conclusion")
+    status = f'<span class="badge {tone}">{esc(screen)}</span>'
+    if reason:
+        status = f'<details><summary>{status}</summary><p>{esc(reason)}</p></details>'
+    cells = []
+    for seg, hit in sample["reassortment_segments"].items():
+        state = hit["state"]
+        label = esc(state)
+        color = "missing"
+        if state in ("Reference hit", "Partial annotation"):
+            label = f'<b>{esc(hit["subtype"] or "Unknown subtype")}</b><small>{esc(hit["origin"] or "Unknown origin")}</small>'
+            if state == "Reference hit":
+                color = groups.get((hit["origin"], hit["subtype"]), "other-group")
+            else:
+                color = "review"
+                label += "<small>Partial annotation</small>"
+        elif state == "Low identity":
+            color = "review"
+        if seg in sample["lr_segments"]:
+            label += ' <span class="lr">LR</span>'
+        read = sample["relative_reads"].get(seg)
+        details = []
+        if hit["raw"]:
+            details.append(f'<dt>Reported hit</dt><dd>{esc(hit["raw"])}</dd>')
+        if read:
+            details.append(f'<dt>Relative-read check</dt><dd>{esc(read["status"])}</dd>'
+                           f'<dt>Segment reads / other pool reads</dt><dd>{fmt(read["reads"])} / {fmt(read["other_reads"])}</dd>'
+                           f'<dt>Pool-relative reads</dt><dd>{fmt(read["percent"], "%", 6)}</dd>')
+            if read["pool"]:
+                details.append(f'<dt>Pool</dt><dd>{esc(read["pool"])}</dd>')
+        elif seg in sample["lr_segments"]:
+            details.append("<dt>Low relative reads</dt><dd>Flag reported in CSV. Pool counts unavailable.</dd>")
+        if details:
+            label = f'<details><summary>{label}</summary><dl>{"".join(details)}</dl></details>'
+        cells.append(f'<td class="hit {color}">{label}</td>')
+    return (f'<tr data-screen="{esc(screen)}" data-lr="{int(bool(sample["lr_segments"]))}">'
+            f'<th scope="row">{esc(sample["sample"])}</th><td>{status}</td>{"".join(cells)}</tr>')
+
+
 def render(report, template):
     samples = report["samples"]
     run = ", ".join(report["metadata"]["RunID"]) or Path(report["source"]["filename"]).stem
@@ -292,9 +416,10 @@ def render(report, template):
             title = (
                 f"{seg}: reported coverage {fmt(value, '%')}; IRMA segment reads {fmt(sample['segment_reads'][seg])}"
             )
+            lr = ' <span class="lr" title="Low pool-relative reads">LR</span>' if seg in sample["lr_segments"] else ""
             cells.append(
                 f'<td class="metric {level}" title="{esc(title)}" data-coverage="{esc(fmt(value, "%"))}" '
-                f'data-reads="{esc(fmt(sample["segment_reads"][seg]))}">{esc(fmt(value, "%"))}</td>'
+                f'data-reads="{esc(fmt(sample["segment_reads"][seg]))}"><span>{esc(fmt(value, "%"))}</span>{lr}</td>'
             )
         reasons = "".join(f"<li>{esc(reason)}</li>" for reason in sample["review_reasons"])
         info = {
@@ -345,6 +470,11 @@ def render(report, template):
         for seg, values in report["segments"].items()
     )
     reported = report["counts"]["reported_qc"]
+    screen_counts = report["counts"]["reassortment_status"]
+    group_counts = Counter((hit["origin"], hit["subtype"]) for sample in samples
+                           for hit in sample["reassortment_segments"].values() if hit["state"] == "Reference hit")
+    group_keys = sorted(group_counts, key=lambda key: (-group_counts[key], key))
+    groups = {key: f"group-{index}" for index, key in enumerate(group_keys[:6])}
     replacements = {
         "TITLE": esc(run),
         "ASSESSMENT": esc(report["assessment"]),
@@ -365,6 +495,12 @@ def render(report, template):
         "SUBCLADES": distribution(report["counts"]["subclades"]),
         "SEGMENT_ROWS": segment_rows,
         "SAMPLE_ROWS": "".join(rows),
+        "SCREEN_ROWS": "".join(screen_row(sample, groups) for sample in samples),
+        "SCREEN_OPTIONS": "".join(f'<option value="{esc(key)}">{esc(key)} ({count})</option>'
+                                  for key, count in screen_counts.items()),
+        "SCREEN_COUNTS": esc(" · ".join(f"{count} {key.lower()}" for key, count in screen_counts.items()) or "No samples"),
+        "LR_SAMPLES": str(report["counts"]["lr_samples"]),
+        "LR_SEGMENTS": str(report["counts"]["lr_segments"]),
         "SEGMENT_HEADERS": "".join(f'<th scope="col">{seg}</th>' for seg in SEGMENTS),
         "SUBTYPE_OPTIONS": "".join(
             f'<option value="{esc(key)}">{esc(key)}</option>' for key in report["counts"]["subtypes"]
@@ -377,8 +513,6 @@ def render(report, template):
         "VERSION": VERSION,
     }
     # Substitute once, so user-supplied text resembling a placeholder stays literal.
-    import re
-
     return re.sub(r"@@([A-Z_0-9]+)@@", lambda match: replacements[match[1]], template)
 
 
@@ -386,11 +520,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Final human FASTQ report CSV")
     parser.add_argument("--outdir", type=Path, default=Path("."))
+    parser.add_argument("--segment-qc", type=Path, help="Segment QC TSV (default: <run>_segment_qc.tsv beside the CSV)")
     parser.add_argument("--template", type=Path, default=Path(__file__).parent / "templates" / "report_qc.html")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args()
     try:
-        report = build_report(args.input)
+        report = build_report(args.input, args.segment_qc)
         page = render(report, args.template.read_text(encoding="utf-8"))
         args.outdir.mkdir(parents=True, exist_ok=True)
         prefix = args.outdir / f"{args.input.stem}_qc"

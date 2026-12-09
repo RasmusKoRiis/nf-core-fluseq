@@ -29,6 +29,7 @@ process REPORTHUMAN {
     path("${runid}.csv"), emit: report
     path("${runid}.fasta"), emit: filtered_fasta
     path("${runid}_segment_qc.tsv"), emit: segment_qc
+    tuple path("${runid}.csv"), path("${runid}_segment_qc.tsv"), emit: qc_inputs
     path "versions.yml", emit: versions
 
 

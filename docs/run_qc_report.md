@@ -1,8 +1,8 @@
 # Human FASTQ HTML QC report
 
 The `REPORT_QC_HTML` module runs automatically after `REPORTHUMAN` in the
-`human-fastq` workflow. It reads the final CSV directly from the report output
-channel and publishes these files beside it:
+`human-fastq` workflow. It reads the final CSV and the segment QC TSV from the
+same run and publishes these files beside them:
 
 - `reporthuman/<runid>_qc.html`: a self-contained, searchable run assessment;
 - `reporthuman/<runid>_qc.json`: the same assessment and sample review data in a
@@ -59,10 +59,30 @@ it does not establish recovery of the full expected segment. Missing mixed-site
 and frame-shift inputs can leave the upstream QC summary empty. See the
 [data dictionary](report_data_dictionary.md) for source metric limitations.
 
-Sample details preserve reported reassortment conclusions and drug lookup
-codes without adding biological interpretations. Similarity-screen flags do
-not establish reassortment, and lookup codes are not clinical susceptibility
-results.
+Sample details also retain the source drug lookup codes for laboratory review.
+
+### Reassortment and low relative reads
+
+The reassortment matrix shows one sample per row and one column per segment.
+Each complete hit shows its reported reference subtype and origin. The six most
+frequent groups receive distinct colours across the run. Scan across a row to
+spot a different group, then open the sample's screen status for its reported
+reasons. The screen compares reference similarity. Attribution of a reassortment
+event to a particular segment requires additional evidence.
+
+Open a segment cell for the original hit string. Low-identity hits, missing
+hits and partial reference annotations have separate labels. “Unavailable”
+means the report supplied no value. Archived reports with unprefixed segment
+columns and a historical conclusion can still show their original evidence.
+
+The **LR** badge marks each segment flagged in `NGS_QC_Sum`. It appears both in
+the matrix and next to the coverage or read count in Sample review. Select
+**Only samples with LR** to find affected samples, or combine it with a screen
+status and sample search. The totals above the matrix always cover the full run.
+Open a cell for the sample reads, other pool members' reads, percentage and
+assessment recorded in the segment QC TSV. “Not assessed” is the upstream
+check status. A CSV alone can identify a reported LR flag even when the pool
+measurements are unavailable.
 
 ## Render an existing CSV
 
@@ -71,6 +91,10 @@ From the repository root, with Python 3.9 or newer:
 ```bash
 python bin/report_qc_html.py /private/path/run.csv --outdir /private/path/qc
 ```
+
+The renderer automatically reads `run_segment_qc.tsv` beside `run.csv` when
+present. Use `--segment-qc /path/to/evidence.tsv` to supply it from another
+location. The companion JSON includes the TSV filename and SHA-256 when used.
 
 The standalone renderer uses only the Python standard library. The Nextflow
 module uses the same digest-pinned Python container as `REPORTHUMAN`. Both the

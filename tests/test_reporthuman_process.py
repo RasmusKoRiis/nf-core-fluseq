@@ -1,5 +1,6 @@
 """Exercise REPORTHUMAN's embedded CSV-to-TSV conversion."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -83,10 +84,13 @@ def test_reporthuman_embedded_python_preserves_escaped_delimiters(tmp_path):
     )
     (tmp_path / "main.nf").write_text(
         f"include {{ REPORTHUMAN }} from '{ROOT / 'modules/local/reporthuman/main'}'\n"
+        f"include {{ REPORT_QC_HTML }} from '{ROOT / 'modules/local/report_qc_html/main'}'\n"
         "workflow {\n"
         "    REPORTHUMAN(\n"
         f"        {args}\n"
         "    )\n"
+        "    REPORT_QC_HTML(REPORTHUMAN.out.qc_inputs, "
+        f"file('{ROOT / 'bin/report_qc_html.py'}'), file('{ROOT / 'bin/templates/report_qc.html'}'))\n"
         "    REPORTHUMAN.out.report.view { report ->\n"
         "        assert report.name == 'TEST.csv'\n"
         "        'REPORTHUMAN_COMPLETED'\n"
@@ -113,5 +117,9 @@ def test_reporthuman_embedded_python_preserves_escaped_delimiters(tmp_path):
     assert result.returncode == 0, output
     assert "REPORTHUMAN_COMPLETED" in output
     published = tmp_path / "published/reporthuman"
-    assert sorted(path.name for path in published.iterdir()) == ["TEST.csv", "TEST.fasta", "TEST_segment_qc.tsv"]
+    assert sorted(path.name for path in published.iterdir()) == [
+        "TEST.csv", "TEST.fasta", "TEST_qc.html", "TEST_qc.json", "TEST_segment_qc.tsv"]
+    summary = json.loads((published / "TEST_qc.json").read_text())
+    assert summary["segment_qc_source"]["filename"] == "TEST_segment_qc.tsv"
+    assert summary["samples"][0]["relative_reads"]["HA"]["status"] == "Not assessed"
     assert (published / "TEST.fasta").read_text(encoding="utf-8") == ">SAMPLE01|01-HA-H3N2\nACGT\n"

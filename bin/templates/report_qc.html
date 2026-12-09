@@ -56,6 +56,20 @@
     .review { background:#fff0d8; color:#8a4d07; }
     .missing { background:#edf0f3; color:#52616e; }
     .badge { display:inline-block; border-radius:5px; padding:3px 7px; font-size:12px; font-weight:650; white-space:nowrap; }
+    .alert { background:#fce1d9; color:#862b18; }
+    .lr { display:inline-block; padding:1px 5px; margin-top:2px; border:1px solid #933715; border-radius:4px; background:#fff4e8; color:#812d12; font-size:11px; font-weight:750; vertical-align:middle; }
+    .hit { border:3px solid white; min-width:86px; font-variant-numeric:tabular-nums; }
+    .hit small,.hit summary { color:inherit; }
+    .hit summary { overflow-wrap:anywhere; }
+    .hit summary small { font-size:10px; }
+    .hit dl { min-width:150px; max-width:240px; overflow-wrap:anywhere; }
+    .group-0 { background:#dbeaf5; color:#214b6b; }
+    .group-1 { background:#e0f0e8; color:#20533b; }
+    .group-2 { background:#ede4f6; color:#573a70; }
+    .group-3 { background:#f7e1e9; color:#6b344b; }
+    .group-4 { background:#ebeacb; color:#53531c; }
+    .group-5 { background:#d8edef; color:#235457; }
+    label.toggle { display:flex; align-items:center; gap:7px; padding:9px 0; }
     .filters { display:flex; flex-wrap:wrap; align-items:end; gap:13px; margin:18px 0; }
     label { display:grid; gap:4px; font-size:12px; font-weight:650; }
     label.search { flex:1; min-width:220px; }
@@ -90,7 +104,8 @@
       th,td { padding:5px 3px; }
       table { font-size:10px; }
       thead { display:table-header-group; }
-      .metric { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .metric,.hit,.badge { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .hit { min-width:0; }
       .sample-details { min-width:0; max-width:180px; }
     }
   </style>
@@ -114,6 +129,23 @@
       <ul>@@SUMMARY@@</ul>
       <p class="muted">This assessment covers samples represented in the CSV. Final run acceptance requires the laboratory's control outcomes, expected sample count and acceptance rules.</p>
       @@WARNINGS@@
+    </section>
+    <section class="panel" aria-labelledby="screen-title">
+      <h2 id="screen-title">Reassortment screen by segment</h2>
+      <p>Compare reference subtypes and origins across each row. The six most frequent groups have distinct colours. A change of group can explain a sample alert. The screen alone cannot establish which segment reassorted.</p>
+      <p><strong>Reported screens</strong> · @@SCREEN_COUNTS@@</p>
+      <p><span class="lr">LR</span> Low pool-relative reads · Flagged segments <strong>@@LR_SEGMENTS@@</strong> · Affected samples <strong>@@LR_SAMPLES@@</strong>. Expand a segment for the reported hit and available read evidence.</p>
+      <div class="filters">
+        <label class="search">Find a sample<input id="screen-search" type="search" placeholder="Sample ID"></label>
+        <label>Reported screen<select id="screen-status"><option value="">All screen results</option>@@SCREEN_OPTIONS@@</select></label>
+        <label class="toggle"><input id="lr-only" type="checkbox">Only samples with LR</label>
+      </div>
+      <div class="scroll"><table id="screen-matrix">
+        <caption>Open a screen status to see its reported reasons. LR marks the segment even when its consensus coverage is high.</caption>
+        <thead><tr><th scope="col">Sample</th><th scope="col">Screen</th>@@SEGMENT_HEADERS@@</tr></thead>
+        <tbody>@@SCREEN_ROWS@@</tbody>
+      </table></div>
+      <p class="muted" id="screen-visible" role="status" aria-live="polite">@@TOTAL@@ / @@TOTAL@@ samples shown</p>
     </section>
     <div class="overview">
       <section class="panel"><h2>Reported subtypes</h2><p class="muted">Raw subtype calls, grouped by display label. Sequence-result coverage gates are shown in sample details.</p>@@SUBTYPES@@</section>
@@ -139,7 +171,7 @@
         <label>Segment values<select id="metric"><option value="coverage">Coverage (%)</option><option value="reads">IRMA segment reads</option></select></label>
         <button type="button" id="reset">Reset filters</button>
       </div>
-      <div class="legend"><span class="good">Coverage ≥80%</span><span class="review">Coverage &lt;80%</span><span class="missing">Coverage missing / invalid</span></div>
+      <div class="legend"><span class="good">Coverage ≥80%</span><span class="review">Coverage &lt;80%</span><span class="missing">Coverage missing / invalid</span><span class="lr">LR · Low relative reads</span></div>
       <p class="muted" id="visible-count" role="status" aria-live="polite">@@TOTAL@@ / @@TOTAL@@ samples shown · Coverage (%)</p>
       <noscript><p>All samples and details remain available. Enable JavaScript to use filters and switch segment values.</p></noscript>
       <div class="scroll"><table id="samples">
@@ -183,7 +215,7 @@
       document.getElementById("empty").hidden = visible !== 0;
     }
     function changeMetric() {
-      document.querySelectorAll("td.metric").forEach(cell => { cell.textContent = cell.dataset[metric.value]; });
+      document.querySelectorAll("td.metric").forEach(cell => { cell.firstElementChild.textContent = cell.dataset[metric.value]; });
       filterRows();
     }
     search.addEventListener("input", filterRows);
@@ -194,6 +226,25 @@
       search.value = ""; qc.value = ""; subtype.value = ""; metric.value = "coverage"; changeMetric();
     });
     document.getElementById("print").addEventListener("click", () => window.print());
+    const screenRows = Array.from(document.querySelectorAll("#screen-matrix tbody tr"));
+    const screenSearch = document.getElementById("screen-search");
+    const screenStatus = document.getElementById("screen-status");
+    const lrOnly = document.getElementById("lr-only");
+    function filterScreen() {
+      const query = screenSearch.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      for (const row of screenRows) {
+        row.hidden = !row.cells[0].textContent.toLocaleLowerCase().includes(query)
+          || (screenStatus.value !== "" && row.dataset.screen !== screenStatus.value)
+          || (lrOnly.checked && row.dataset.lr !== "1");
+        if (!row.hidden) visible++;
+      }
+      document.getElementById("screen-visible").textContent = `${visible} / ${screenRows.length} samples shown`;
+    }
+    screenSearch.addEventListener("input", filterScreen);
+    screenStatus.addEventListener("change", filterScreen);
+    lrOnly.addEventListener("change", filterScreen);
+    filterScreen();
     filterRows();
   </script>
 </body>
