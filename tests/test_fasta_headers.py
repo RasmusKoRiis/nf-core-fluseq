@@ -59,6 +59,13 @@ def test_full_fasta_headers_survive_grouping_and_staging(tmp_path, workflow):
         + preparation
         + """
             def expected = new groovy.json.JsonSlurper().parse(file('expected.json').toFile())
+            ch_id_map_file.view { idMap ->
+                def lines = idMap.readLines()
+                assert lines.first() == 'SampleID\\tOriginalName'
+                def expectedPairs = expected.keySet().collect { name -> FastaUtils.uidFromCore(name) + '\\t' + name }
+                assert lines.drop(1).toSet() == expectedPairs.toSet()
+                'ID_MAP_OK'
+            }
             ch_sample_info.map { meta, files ->
                 assert expected.containsKey(meta.orig): "Unexpected sample: ${meta.orig}"
                 assert files.collect { it.name }.sort() == expected[meta.orig]
@@ -97,4 +104,5 @@ def test_full_fasta_headers_survive_grouping_and_staging(tmp_path, workflow):
     )
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
+    assert "ID_MAP_OK" in output, output
     assert "FASTA_HEADERS_OK" in output, output
