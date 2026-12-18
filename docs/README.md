@@ -6,6 +6,8 @@ The nf-core/fluseq documentation is split into the following pages:
   - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.
 - [Output](output.md)
   - An overview of the different results produced by the pipeline and how to interpret them.
+- [Sample CSV versions](usage.md#sample-csv-versions)
+  - [Column changes](report_schema_v2.md), [Excel overview](report_schema_v2.xlsx) and [master CSV compatibility](master_csv.md#report-versions).
 - [Controlled reference data](reference_data.md)
   - Required bundle contents, Nextclade layout, and provenance expectations.
 - [Routine wrappers](routine_wrappers.md)

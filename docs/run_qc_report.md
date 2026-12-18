@@ -86,6 +86,11 @@ measurements are unavailable.
 
 ## Render an existing CSV
 
+Both [CSV versions](usage.md#sample-csv-versions) are supported. Keep
+`report_schema.py` beside the renderer for v2. The checksum always identifies
+the input CSV, including its original headers. In `both` mode the automated
+report uses the legacy CSV.
+
 From the repository root, with Python 3.9 or newer:
 
 ```bash

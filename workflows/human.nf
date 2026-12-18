@@ -56,6 +56,7 @@ include { FASTA_CONFIGURATION         } from '../modules/local/seqkit/main'
 include { MUTATIONHUMAN               } from '../modules/local/mutationhuman/main'
 include { TABLELOOKUP                 } from '../modules/local/tablelookup/main'
 include { REPORTHUMAN                 } from '../modules/local/reporthuman/main'
+include { REPORT_EXPORT              } from '../subworkflows/local/report_export/main'
 include { REPORT_QC_HTML              } from '../modules/local/report_qc_html/main'
 include { TECHNICAL                   } from '../modules/local/technical/main'
 include { DEPTH_ANALYSIS              } from '../modules/local/depth_analysis/main'
@@ -351,8 +352,15 @@ workflow HUMAN {
     //
     // MODULE: HTML run QC assessment from the completed human report
     //
+    REPORT_EXPORT(REPORTHUMAN.out.report)
+    def qc_inputs = REPORTHUMAN.out.qc_inputs
+    if (params.report_schema == 'v2') {
+        // Hash the published CSV and stage its header adapter alongside the renderer.
+        qc_inputs = REPORT_EXPORT.out.primary.combine(REPORTHUMAN.out.segment_qc)
+            .map { csv, tsv -> [csv, tsv, file("$projectDir/bin/report_schema.py")] }
+    }
     REPORT_QC_HTML (
-        REPORTHUMAN.out.qc_inputs,
+        qc_inputs,
         Channel.value(file("$projectDir/bin/report_qc_html.py", checkIfExists: true)),
         Channel.value(file("$projectDir/bin/templates/report_qc.html", checkIfExists: true))
     )

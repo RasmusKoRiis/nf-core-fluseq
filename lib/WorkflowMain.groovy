@@ -66,6 +66,9 @@ class WorkflowMain {
         // Check AWS batch settings
         NfcoreTemplate.awsBatch(workflow, params)
 
+        if (!(params.report_schema in ['legacy', 'both', 'v2'])) {
+            Nextflow.error("Invalid --report_schema. Choose legacy, both or v2.")
+        }
         if (!MODES.contains(params.file?.toString())) {
             Nextflow.error("Invalid --file mode '${params.file}'. Choose one of: ${MODES.join(', ')}")
         }

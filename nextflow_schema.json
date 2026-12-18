@@ -60,6 +60,12 @@
                     "description": "Directory where published results and execution metadata are written.",
                     "fa_icon": "fas fa-folder-open"
                 },
+                "report_schema": {
+                    "type": "string",
+                    "enum": ["legacy", "v2", "both"],
+                    "default": "legacy",
+                    "description": "Select final sample CSV headers. Both keeps the legacy CSV in place and publishes a v2 copy under report_v2/."
+                },
                 "runid": {
                     "type": "string",
                     "default": "Unknown",

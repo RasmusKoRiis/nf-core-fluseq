@@ -20,6 +20,7 @@ include { MUTATIONHUMAN        } from '../modules/local/mutationhuman/main'
 include { TABLELOOKUP          } from '../modules/local/tablelookup/main'
 include { DRUG_RESISTANCE_REPORT } from '../modules/local/drug_resistance_report/main'
 include { REPORTHUMANFASTA     } from '../modules/local/reporthumanfasta/main'
+include { REPORT_EXPORT        } from '../subworkflows/local/report_export/main'
 include { NEXTCLADE            } from '../modules/local/nextclade/main'
 include { SUBCLADE_NOMENCLATURE } from '../modules/local/subclade_nomenclature/main'
 include { SUBCLADE_NOMENCLATURE_RULES } from '../modules/local/subclade_nomenclature_rules/main'
@@ -229,6 +230,8 @@ workflow HUMANFASTA {
       SUBCLADE_NOMENCLATURE.out.report.collect()
     )
   }
+
+  REPORT_EXPORT(drugResistanceOnly ? DRUG_RESISTANCE_REPORT.out.report : REPORTHUMANFASTA.out.report)
 
   if (params.primer_check) {
     PRIMER_CHECK_RUN(

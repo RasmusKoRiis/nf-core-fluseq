@@ -6,6 +6,7 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | ---------------- | ---------------------------------------------------------------------------------------------------- |
 | `reporthuman/`   | Final human or avian CSV report. This path is a compatibility contract used by all routine wrappers. |
 | `report/`        | Focused human FASTA drug-resistance report when `--drug_resistance_only` is enabled.                 |
+| `report_v2/`     | Separate comparison CSV when [`--report_schema both`](usage.md#sample-csv-versions) is selected.     |
 | `irma/`          | IRMA consensus and run outputs for FASTQ modes.                                                      |
 | `subtyping/`     | HA/NA subtype calls and supporting results.                                                          |
 | `genotyping/`    | Avian or full FASTA genotype results.                                                                |
@@ -15,7 +16,7 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | `flumut/`        | FluMut markers, mutation, literature, and converted files.                                           |
 | `genin2/`        | GenIn2 results and the slim report used by avian reporting.                                          |
 | `surveillance/`  | Surveillance summaries for full human FASTA, avian FASTA, and avian FASTQ runs.                      |
-| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                  |
+| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                 |
 | `fastqc/`        | Raw-read FastQC results for FASTQ modes.                                                             |
 | `multiqc/`       | MultiQC report and data for FASTQ modes.                                                             |
 | `pipeline_info/` | Execution metadata, software versions, parameters, and reference checksums.                          |

@@ -59,24 +59,30 @@ def read_csv(path):
     raw = path.read_bytes()
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
     fields = reader.fieldnames
-    if not fields or "Sample" not in fields:
+    if not fields or not {"Sample", "sample_id"}.intersection(fields):
         raise ValueError("The input CSV must contain a Sample column.")
     if len(set(fields)) != len(fields):
         raise ValueError("The input CSV contains duplicate column names.")
     rows = []
+    identity = "sample_id" if "sample_id" in fields else "Sample"
     identifiers = set()
     for row in reader:
         if None in row or any(value is None for value in row.values()):
             raise ValueError(
                 f"Malformed CSV record ending at line {reader.line_num}: column count differs from header."
             )
-        sample = clean(row["Sample"])
+        sample = clean(row[identity])
         if not sample:
             raise ValueError(f"Missing Sample at CSV line {reader.line_num}.")
         if sample in identifiers:
             raise ValueError(f"Duplicate Sample at CSV line {reader.line_num}; one row per sample is required.")
         identifiers.add(sample)
         rows.append(row)
+    if identity == "sample_id":
+        # The standalone legacy renderer can still run without the adapter.
+        from report_schema import legacy_table
+
+        fields, rows = legacy_table((fields, rows), "fastq")
     return fields, rows, hashlib.sha256(raw).hexdigest()
 
 

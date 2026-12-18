@@ -10,18 +10,45 @@ result uploads succeed. It is outside Nextflow's cache: each invocation reads th
 current master. The wrappers pass only `reporthuman/<run-id>.csv`, not a wildcard
 of CSVs from previous runs. Validation runs (`-v`) skip master updates.
 
+## Report versions
+
+The standalone merger accepts legacy and [v2 CSVs](usage.md#sample-csv-versions)
+automatically. Only the incoming report is translated. The XML files and the
+master and LabWare formats remain unchanged.
+
+| V2 field            | Legacy field   | Role                            |
+| ------------------- | -------------- | ------------------------------- |
+| `sample_id`         | `Sample`       | FASTQ sequencing ID             |
+| `fasta_sample_name` | `OriginalName` | FASTA name for the master join  |
+| `fasta_sample_uid`  | `SampleID`     | Generated FASTA identifier      |
+| `source_sample_key` | `Sample`       | Optional additional FASTA field |
+
+Before the XML import, the adapter restores paired segment fields and derives
+the legacy display parts needed by existing masters from each complete list.
+For example, the XML still reads `HA_glycosylation_2` into `NC_HA_Gly_2`.
+The v2 CSV itself has one complete list. A report with both names for the
+same identifier fails before master replacement.
+
+The separate `ngs_scripts/fluseq/master_csv` bundle uses `Prove_LW_ID` as
+its specimen index and has its own archive and QC features. Deploy its matching
+v2-compatible revision before selecting v2 as the primary report. Older wrappers
+can continue to import the original CSV in `legacy` or `both` mode.
+The human and avian wrappers accept `FLUSEQ_REPORT_SCHEMA` and
+`AVIANSEQ_REPORT_SCHEMA`, respectively. In `both` mode only the primary CSV
+is imported. Never submit both files as separate runs.
+
 ## Identifiers and mappings
 
 The three XML files in `assets/master_csv/` are copies of the supplied import
 templates. The merge decodes their Base64 field names and applies their direct
 field mappings. Unsupported parsing/default rules fail explicitly.
 
-| Input | Identifier rule |
-| --- | --- |
-| Existing master | `Key` identifies one row |
-| LabWare metadata | `RekvNr` becomes master `Key`, as specified by `LABWAREDIRECT.xml` |
-| FASTQ report | `Sample` becomes `NGS_LW_ID`; join this to metadata or existing master `NGS_LW_ID` to obtain `Key`; unmatched samples use `Sample` as a provisional `Key` |
-| FASTA report | Match `OriginalName` exactly to `NGS_LW_ID` to find the master `Key`. Otherwise use `OriginalName` as the key. Retain `SampleID` as an extra field. |
+| Input            | Identifier rule                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing master  | `Key` identifies one row                                                                                                                                  |
+| LabWare metadata | `RekvNr` becomes master `Key`, as specified by `LABWAREDIRECT.xml`                                                                                        |
+| FASTQ report     | `Sample` becomes `NGS_LW_ID`; join this to metadata or existing master `NGS_LW_ID` to obtain `Key`; unmatched samples use `Sample` as a provisional `Key` |
+| FASTA report     | Match `OriginalName` exactly to `NGS_LW_ID` to find the master `Key`. Otherwise use `OriginalName` as the key. Retain `SampleID` as an extra field.       |
 
 No identifier is converted to a number, split, or approximately matched. Leading
 zeros remain intact. Samples without matching metadata are still included, with
@@ -95,10 +122,10 @@ a download/path error.
 
 ## Wrapper configuration
 
-The updated `ngs_scripts/fluseq/fluseq_wrapper.sh` and
-`ngs_scripts/fluseq/fluseq_fasta_wrapper.sh` use a bundled copy under
-`ngs_scripts/fluseq/master_csv/`. `FLUSEQ_MASTER_TOOLS` can instead point to a
-pipeline checkout containing `bin/` and `assets/master_csv/`.
+The operational wrappers use the complete `ngs_scripts/fluseq/master_csv/`
+bundle. If you override `FLUSEQ_MASTER_TOOLS`, point it to a copy of that
+bundle. See its README for the operational defaults and required files.
+The following settings describe this repository's standalone updater.
 
 The default `FLUSEQ_MASTER_UPDATE=auto` enables merging when a master/metadata
 location is configured. With no configuration, the wrapper prints a clear skip
@@ -129,21 +156,21 @@ wrappers, and directory
 The metadata share is deliberately not inferred from the Windows drive letter.
 Either CSV may independently use a mounted path or SMB.
 
-| Environment variable | Default / purpose |
-| --- | --- |
-| `FLUSEQ_MASTER_UPDATE` | `auto`, `true`, or `false` |
-| `FLUSEQ_MASTER_CSV` | Mounted master path; overrides master SMB settings |
-| `FLUSEQ_METADATA_CSV` | Mounted metadata path; overrides metadata SMB settings |
-| `FLUSEQ_MASTER_SMB_SHARE` | `//pos1-fhi-svm01.fhi.no/styrt` |
-| `FLUSEQ_MASTER_SMB_DIR` | Master directory above |
-| `FLUSEQ_MASTER_SMB_NAME` | `master.csv` |
-| `FLUSEQ_METADATA_SMB_SHARE` | Must be supplied for metadata over SMB |
-| `FLUSEQ_METADATA_SMB_DIR` | `Prod/FromSecure/LW_Datauttrekk` |
-| `FLUSEQ_METADATA_SMB_NAME` | `NGS_PREP_INF_report.csv` |
-| `FLUSEQ_MASTER_SMB_AUTH` | `/home/ngs/.smbcreds` |
-| `FLUSEQ_METADATA_SMB_AUTH` | Same as master auth unless overridden |
+| Environment variable            | Default / purpose                                                 |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `FLUSEQ_MASTER_UPDATE`          | `auto`, `true`, or `false`                                        |
+| `FLUSEQ_MASTER_CSV`             | Mounted master path; overrides master SMB settings                |
+| `FLUSEQ_METADATA_CSV`           | Mounted metadata path; overrides metadata SMB settings            |
+| `FLUSEQ_MASTER_SMB_SHARE`       | `//pos1-fhi-svm01.fhi.no/styrt`                                   |
+| `FLUSEQ_MASTER_SMB_DIR`         | Master directory above                                            |
+| `FLUSEQ_MASTER_SMB_NAME`        | `master.csv`                                                      |
+| `FLUSEQ_METADATA_SMB_SHARE`     | Must be supplied for metadata over SMB                            |
+| `FLUSEQ_METADATA_SMB_DIR`       | `Prod/FromSecure/LW_Datauttrekk`                                  |
+| `FLUSEQ_METADATA_SMB_NAME`      | `NGS_PREP_INF_report.csv`                                         |
+| `FLUSEQ_MASTER_SMB_AUTH`        | `/home/ngs/.smbcreds`                                             |
+| `FLUSEQ_METADATA_SMB_AUTH`      | Same as master auth unless overridden                             |
 | `FLUSEQ_MASTER_NONEMPTY_REPORT` | `false`; set `true` to preserve old values for empty report cells |
-| `FLUSEQ_MASTER_TOOLS` | Wrapper directory's `master_csv` subdirectory |
+| `FLUSEQ_MASTER_TOOLS`           | Wrapper directory's `master_csv` subdirectory                     |
 
 Export these settings in the server's existing launch environment. The early
 `--check-config` hook checks local paths/settings before analysis; remote access
@@ -157,15 +184,13 @@ python3 /home/ngs/ngs_scripts/fluseq/master_csv/bin/update_master_csv.py \
   --report /home/ngs/out_fluseq/INF077/reporthuman/INF077.csv
 ```
 
-When maintaining the helper from this pipeline checkout, refresh its standalone
-bundle along with the wrapper changes:
+Keep the operational merger and updater from the wrapper repository. To refresh
+the shared adapter in a compatible wrapper checkout, copy only this file and
+run the wrapper tests.
 
 ```bash
-bundle=/path/to/ngs_scripts/fluseq/master_csv
-mkdir -p "$bundle/bin" "$bundle/assets/master_csv"
-cp bin/merge_master_csv.py bin/update_master_csv.py "$bundle/bin/"
-cp assets/master_csv/* "$bundle/assets/master_csv/"
-cp docs/master_csv.md "$bundle/README.md"
+cp bin/report_schema.py ../ngs_scripts/fluseq/master_csv/bin/
+python3 -m pytest -q ../ngs_scripts/fluseq/tests/test_v2_import.py
 ```
 
 ## Writes and recovery
@@ -195,7 +220,7 @@ access are valid.
 Tests use synthetic CSVs and simulated SMB failures:
 
 ```bash
-pytest -q tests/test_master_csv.py
+python3 -m pytest -q tests/test_master_csv.py tests/test_report_schema.py
 ```
 
 Live shared-drive access and the real LabWare/master exports still require a

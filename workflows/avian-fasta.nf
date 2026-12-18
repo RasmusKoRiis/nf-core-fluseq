@@ -19,6 +19,7 @@ include { COVERAGE             } from '../modules/local/coverage/main'
 include { FASTA_CONFIGURATIONFASTA  } from '../modules/local/seqkitfasta/main'
 include { MUTATIONHUMAN        } from '../modules/local/mutationhuman/main'
 include { REPORTAVIANFASTA     } from '../modules/local/reportavianfasta/main'
+include { REPORT_EXPORT        } from '../subworkflows/local/report_export/main'
 include { NEXTCLADE            } from '../modules/local/nextclade/main'
 include { REASSORTMENT         } from '../modules/local/reassortment/main'
 include { MUTATION                    } from '../modules/local/mutation/main'
@@ -277,5 +278,6 @@ workflow AVIANFASTA {
     FLUMUT_CONVERSION.out.flumut_report.collect(),
     REASSORTMENT.out.genotype_report.collect()
   )
+  REPORT_EXPORT(REPORTAVIANFASTA.out.report)
 
 }

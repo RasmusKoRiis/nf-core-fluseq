@@ -6,6 +6,51 @@ Exactly one workflow is selected with `--file`: `human-fastq`, `human-fasta`, `a
 
 FASTQ modes require `--input` and `--samples_dir`. FASTA modes require `--fasta`. Run `nextflow run RasmusKoRiis/nf-core-fluseq --helpFull` for the generated parameter reference.
 
+## Sample CSV versions
+
+Use `--report_schema both` for a first comparison. All four workflows and the
+focused human FASTA report support the same options.
+
+| `--report_schema`  | CSV in the usual location     | Extra CSV in `report_v2/` |
+| ------------------ | ----------------------------- | ------------------------- |
+| `legacy` (default) | Original headers and values   | None                      |
+| `both`             | Original headers and values   | V2 with the same filename |
+| `v2`               | V2 headers and complete lists | None                      |
+
+The [usual locations](output.md#final-reports) and filenames stay the same.
+Each run has one primary CSV. The automated master merge and the human FASTQ
+QC summary read that file. Use a fresh output directory for each comparison
+to keep previews from earlier runs separate.
+
+V2 uses lowercase English names separated by underscores. It includes the
+source and units when needed. It preserves text values, leading zeros, empty
+cells, literal `NA` and additional sample-sheet fields. The new format applies
+to final sample CSVs only. Input headers and intermediate files stay unchanged.
+
+- One complete list replaces numbered display fields for reference comparisons,
+  Nextclade substitutions and glycosylation. For example, the full
+  `M Differences mamailian` value becomes `mammalian_ref_m_aa_substitutions`.
+- The paired Nextclade fields for HA1/HA2 and M1/M2 describe the same segment
+  in these reports. V2 gives each shared field one name. Product-specific
+  comparisons such as `human_ref_m1_aa_substitutions` and
+  `human_ref_m2_aa_substitutions` stay separate.
+- Matching aliases and complementary blank cells are combined. Conflicting
+  values, duplicate headers and display entries missing from the full list
+  stop conversion. Check the named columns in the legacy CSV before retrying.
+
+See the [column table](report_schema_v2.md) or [filterable workbook](report_schema_v2.xlsx).
+To preview an existing comma-separated report offline, use its original workflow
+mode and a new output path. The focused report uses `human-fasta`.
+
+```bash
+python3 bin/report_schema.py reporthuman/RUN.csv RUN.v2.csv --mode human-fastq
+```
+
+The adapter uses only the Python standard library. After changing its mappings,
+regenerate both tables with `python3 scripts/report_schema_dictionary.py`
+using the test dependencies, then refresh the wrapper copy as described in
+[master CSV compatibility](master_csv.md#report-versions).
+
 ## FASTQ sample sheets
 
 The routine barcode layout is supported directly:

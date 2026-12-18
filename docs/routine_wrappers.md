@@ -17,11 +17,15 @@ The launchers are:
 
 The infrastructure changes preserve their historical parameter names and the `<outdir>/reporthuman/*.csv` upload location.
 
-The `ngs_scripts` human wrappers also support merging their completed CSV into
-the shared master database. See [Master CSV merge](master_csv.md) for XML mapping
-rules, shared-drive configuration, previews, backups, and retry instructions.
-Updates activate when a metadata location is configured and are skipped for
-validation runs.
+The v2-compatible `ngs_scripts` launchers accept `FLUSEQ_REPORT_SCHEMA`
+for human reports and `AVIANSEQ_REPORT_SCHEMA` for avian reports. Leave
+these unset with older pipeline revisions. Use `both` for comparisons and
+`v2` to change the primary CSV. Only one CSV enters the automated merge.
+
+The human and avian FASTA wrappers and the human FASTQ wrapper support
+master updates. Deploy their complete `master_csv/` bundle before switching
+to a v2 primary CSV. See [master CSV compatibility](master_csv.md#report-versions)
+for the identifier and header mappings. Validation runs skip master updates.
 
 ## Selecting pipeline code
 

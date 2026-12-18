@@ -1,0 +1,30 @@
+name: report_schema
+description: Export a completed sample report as a v2 CSV with the original filename.
+keywords:
+  - csv
+  - schema
+  - reporting
+tools:
+  - Python:
+      description: Standard library CSV reader and writer.
+      homepage: https://www.python.org/
+input:
+  - source:
+      type: file
+      description: Completed legacy sample CSV.
+  - adapter:
+      type: file
+      description: Standalone report_schema.py adapter.
+  - mode:
+      type: string
+      description: Workflow name identifying the source column conventions.
+output:
+  report:
+    - report:
+        type: file
+        description: Sample CSV with v2 headers.
+        pattern: "v2/*.csv"
+authors:
+  - "@RasmusKoRiis"
+maintainers:
+  - "@RasmusKoRiis"

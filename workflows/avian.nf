@@ -52,6 +52,7 @@ include { FASTA_CONFIGURATION         } from '../modules/local/seqkit/main'
 include { MUTATION                    } from '../modules/local/mutation/main'
 include { TABLELOOKUP_MAMMALIAN                } from '../modules/local/tablelookup_mammalian/main'
 include { REPORT_AVIAN                } from '../modules/local/report_avian/main'
+include { REPORT_EXPORT               } from '../subworkflows/local/report_export/main'
 include { FLUMUT                      } from '../modules/local/flumut/main'
 include { FLUMUT_CONVERSION           } from '../modules/local/flumut_conversion/main'
 include { GENIN2                      } from '../modules/local/genin2/main'
@@ -273,8 +274,9 @@ workflow AVIAN {
         COVERAGE.out.coverage_report.collect(),
         TABLELOOKUP_MAMMALIAN.out.lookup_report.collect(),
         AMINOACIDTRANSLATION.out.nextclade_csv.collect(),
-        runid 
+        runid
     )
+    REPORT_EXPORT(REPORT_AVIAN.out.report)
     
 
 
