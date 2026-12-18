@@ -1,7 +1,7 @@
 contact_links:
-  - name: Join nf-core
-    url: https://nf-co.re/join
-    about: Please join the nf-core community here
-  - name: "Slack #fluseq channel"
-    url: https://nfcore.slack.com/channels/fluseq
-    about: Discussion about the nf-core/fluseq pipeline
+  - name: Flu-seq documentation
+    url: https://github.com/RasmusKoRiis/nf-core-fluseq/blob/master/docs/README.md
+    about: Check the documentation for the revision you are using.
+  - name: Troubleshooting
+    url: https://github.com/RasmusKoRiis/nf-core-fluseq/blob/master/docs/troubleshooting.md
+    about: Check missing outputs, report versions and import issues.

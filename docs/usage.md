@@ -4,7 +4,7 @@
 
 Exactly one workflow is selected with `--file`: `human-fastq`, `human-fasta`, `avian-fastq`, or `avian-fasta`. The default is `human-fastq`.
 
-FASTQ modes require `--input` and `--samples_dir`. FASTA modes require `--fasta`. Run `nextflow run RasmusKoRiis/nf-core-fluseq --helpFull` for the generated parameter reference.
+FASTQ modes require `--input` and `--samples_dir`. FASTA modes require `--fasta`. Run `NXF_SYNTAX_PARSER=v1 nextflow run . --helpFull` from the checkout for the generated parameter reference.
 
 ## Sample CSV versions
 
@@ -50,7 +50,7 @@ python3 bin/report_schema.py reporthuman/RUN.csv RUN.v2.csv --mode human-fastq
 The adapter uses only the Python standard library. After changing its mappings,
 regenerate both tables with `python3 scripts/report_schema_dictionary.py`
 using the test dependencies, then refresh the wrapper copy as described in
-[master CSV compatibility](master_csv.md#report-versions).
+[adapter synchronisation](master_csv.md#synchronising-the-wrapper-adapter).
 
 ## FASTQ sample sheets
 
@@ -87,6 +87,9 @@ Sample identifiers must be unique and non-empty. Whitespace is converted to unde
 The large and season-controlled reference sets have no hidden repository defaults. Supply them explicitly or through a version-controlled parameters file. See [reference_data.md](reference_data.md) for layout and update guidance.
 
 ## Example commands
+
+These examples show selected arguments and placeholder paths. They are incomplete on their own.
+Use the [requirements for your mode](#controlled-reference-inputs) and [component documentation](primer_check.md) to review your existing configuration.
 
 Human FASTQ:
 
@@ -138,9 +141,9 @@ For routine operation, prefer a YAML parameters file and keep it with the run re
 
 ## Profiles and work files
 
-Infrastructure-style terminations are retried once. Deterministic tool or data failures allow already-submitted tasks to finish, then make the workflow return a failed status. A run containing a failed HUMANMUTATION, REPORTHUMAN, or other required task must therefore be investigated and cannot appear as a successful pipeline completion.
+The [base configuration](../conf/base.config) allows ignored task failures. A successful exit can coexist with missing outputs. Inspect the trace and [required reports](output.md#final-reports) before accepting a run. A CSV schema conversion error terminates the workflow.
 
-- `docker` enables Docker and pulls missing pinned images.
+- `docker` enables Docker and pulls missing images.
 - `server` sets the routine work directory to `/mnt/tempdata/work_fluseq`, preserves the work directory for resume/debugging, and caps tasks at 16 CPUs, 256 GB RAM, and 20 hours.
 - Override the server work location with `--server_work_dir` when necessary.
 - Use `-resume` after an interrupted run. Do not delete the work directory until the result has been accepted and archived.
@@ -151,13 +154,15 @@ Infrastructure smoke tests live under `tests/input_check`, and component tests u
 
 ## Troubleshooting failed tasks
 
+For schema selection, missing files and import failures, see [troubleshooting](troubleshooting.md).
+
 Start with the work-directory path printed in the Nextflow error. Inspect `.command.err` for the tool or Python exception and `.command.sh` for the exact generated command. Use the execution trace under `pipeline_info/` to identify every failed task. After correcting code, input, or reference data, rerun the same command with `-resume` so successful tasks are reused.
 
 An input error before tasks start usually means the sample sheet does not match one of the documented layouts, a barcode directory contains no `.fastq.gz` or `.fq.gz` files, or a selected mode lacks a controlled reference parameter. The error message identifies the sample or parameter involved.
 
 ## Legacy wrapper names
 
-The routine wrappers may continue to pass `--samplesDir`, `--mamalian_mutation_db`, and `--inhibtion_mutation_db`. These aliases are translated before schema validation. New scripts and parameter files should use the correctly spelled canonical names.
+The routine wrappers may continue to pass `--samplesDir`, `--seq_quality_thershold`, `--mamalian_mutation_db`, and `--inhibtion_mutation_db`. These aliases are translated before schema validation. New scripts and parameter files should use the correctly spelled canonical names.
 
 ## Reproducible execution
 

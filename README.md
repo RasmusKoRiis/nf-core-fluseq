@@ -9,6 +9,8 @@ A Nextflow DSL2 pipeline for analysing human and avian influenza A/B data from N
 
 This is a personally maintained pipeline that follows relevant nf-core practices. It is not an official community-owned nf-core pipeline and is not hosted in the `nf-core` GitHub organization. The scope and intentional lint exceptions are documented in [use of nf-core practices](docs/nfcore_practices.md).
 
+[Documentation index](docs/README.md) · [Setup](docs/setup.md) · [Troubleshooting](docs/troubleshooting.md) · [Release compatibility](docs/releases.md)
+
 ## Analysis modes
 
 | `--file` value | Input                            | Main purpose                                               |
@@ -22,38 +24,19 @@ The pipeline requires Nextflow 24.10.2 or newer and is normally run with Docker.
 
 ## Quick start
 
-Inspect the complete parameter help:
+From a local checkout, inspect the help for that exact revision.
 
 ```bash
-nextflow run RasmusKoRiis/nf-core-fluseq --helpFull
+NXF_SYNTAX_PARSER=v1 nextflow run . --helpFull
 ```
 
-For infrastructure-branch evaluation, select the branch explicitly:
+See [usage](docs/usage.md) for parameters and [setup](docs/setup.md) for requirements.
+For an existing CSV, the [offline preview](docs/usage.md#sample-csv-versions) needs only Python.
 
-```bash
-nextflow run RasmusKoRiis/nf-core-fluseq \
-  -r infrastructure \
-  -profile docker,server \
-  -params-file run-parameters.yml
-```
-
-Use a tagged release instead of a moving branch for production once the infrastructure work is merged and released.
-
-Example human FASTQ parameters:
-
-```yaml
-file: human-fastq
-input: /data/run/samplesheet.csv
-samples_dir: /data/run/fastq_pass
-outdir: /results/INF001
-runid: INF001
-ha_database: /references/human_HA.fasta
-na_database: /references/human_NA.fasta
-inhibition_mutation_db: /references/Inhibtion_Mutations_of_Intrest_2324.xlsx
-reassortment_database: /references/reassortment_database.fasta
-sequence_references: /references/sequence_references
-nextclade_dataset: /references/nextclade_datasets
-```
+For the current v2 comparison, the pipeline and [ngs_scripts wrappers](https://github.com/folkehelseinstituttet/ngs_scripts/tree/747eac46e353f9576485fcb8c4d7b89673645952/fluseq)
+both have a `feature/report-schema-v2` branch. The wrapper defaults to `master` for the pipeline.
+Select a [compatible revision](docs/releases.md#version-compatibility) explicitly and record both revisions.
+For routine use, choose a reviewed release that supports your selected schema.
 
 ## Sample CSV versions
 
@@ -77,7 +60,7 @@ and [wrapper instructions](docs/routine_wrappers.md).
 
 ## Routine-wrapper compatibility
 
-The operational wrappers in `/home/rasmuskopperud.riis/Coding/archive/flu-wrappers` remain supported. Their historical parameter names are translated to the canonical names with a deprecation warning, and all four report processes still publish CSV files to `<outdir>/reporthuman/`.
+The archived `flu-wrappers` launchers and the maintained `ngs_scripts/fluseq` launchers are separate copies. The historical parameter aliases below remain available with a deprecation warning. All four full reports retain the `<outdir>/reporthuman/` location.
 
 | Historical parameter      | Canonical parameter        |
 | ------------------------- | -------------------------- |
@@ -99,11 +82,10 @@ profile of one subtype.
 
 ## Reproducibility and tests
 
-- Runtime containers are versioned or digest-pinned.
-- Nextclade uses the supplied local datasets rather than downloading the latest dataset during each sample task.
+- Record the pipeline revision, resolved container versions and reference provenance. Some runtime dependencies can change independently of the checkout. See [reference data](docs/reference_data.md#runtime-records).
 - Every run publishes `pipeline_info/reference_manifest.tsv` with SHA-256 hashes of staged reference files.
 - CI parses the complete workflow and validates routine and canonical FASTQ sheets on Nextflow 24.10.2 and current stable.
-- Python unit tests and nf-test coverage for all four surveillance-summary modes are included.
+- Run `make check` for the [local CI checks](docs/testing.md#local-checks), including mandatory CSV publication and import tests. See [architecture](docs/architecture.md) for ownership of the shared adapter.
 - A guarded local acceptance script can use private operational data without placing it or its results in the repository.
 
 The full biological workflow still requires controlled influenza databases and representative run data; those are intentionally not embedded in this source repository.

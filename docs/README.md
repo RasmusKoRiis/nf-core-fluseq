@@ -1,22 +1,35 @@
-# nf-core/fluseq: Documentation
+# Flu-seq documentation
 
-The nf-core/fluseq documentation is split into the following pages:
+Start with [the project overview](../README.md) or jump to a task below.
 
-- [Usage](usage.md)
-  - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.
-- [Output](output.md)
-  - An overview of the different results produced by the pipeline and how to interpret them.
-- [Sample CSV versions](usage.md#sample-csv-versions)
-  - [Column changes](report_schema_v2.md), [Excel overview](report_schema_v2.xlsx) and [master CSV compatibility](master_csv.md#report-versions).
-- [Controlled reference data](reference_data.md)
-  - Required bundle contents, Nextclade layout, and provenance expectations.
-- [Routine wrappers](routine_wrappers.md)
-  - Operational compatibility, branch selection, credentials, and file-safety behavior.
-- [Avian FASTA wrapper file-handling review](avian_fasta_wrapper_review.md)
-  - Publication fixes, operator notes, and verification limits.
-- [Avian FASTA workflow overview](avian_fasta_overview.md)
-  - Workflow purpose, module descriptions, and output orientation.
-- [Avian FASTA report column dictionary](avian_fasta_report_columns.md)
-  - Column-by-column definitions, calculations, value conventions, and interpretation of the example report.
+## Using flu-seq
 
-You can find a lot more documentation about installing, configuring and running nf-core pipelines on the website: [https://nf-co.re](https://nf-co.re)
+- [Setup and requirements](setup.md) covers the pipeline, wrappers and standalone CSV tools.
+- [Usage](usage.md) covers modes, parameters and input formats.
+- [Routine wrappers](routine_wrappers.md) explains branch selection, logging and file handling.
+- [Troubleshooting](troubleshooting.md) covers missing reports, unexpected headers and failed imports.
+
+## Reading reports
+
+- [Published outputs](output.md) lists directories, primary files and comparison copies.
+- [Report data dictionary](report_data_dictionary.md) and [HTML QC report](run_qc_report.md) explain fields and summaries.
+- [CSV versions](usage.md#sample-csv-versions) includes the [column mapping](report_schema_v2.md) and [Excel workbook](report_schema_v2.xlsx).
+- [Master CSV integration](master_csv.md) covers identifiers, safe replacement and recovery.
+- [Avian FASTA overview](avian_fasta_overview.md) and [column dictionary](avian_fasta_report_columns.md) cover the mode-specific report.
+- [Primer check](primer_check.md) describes the separate optional reports.
+
+## Administration
+
+- [Configuration and profiles](usage.md#profiles-and-work-files) and [reference data](reference_data.md)
+- [Release policy, compatibility and migration](releases.md)
+- [Changelog](../CHANGELOG.md)
+
+## Development
+
+- [Architecture and component ownership](architecture.md)
+- [Shared CSV naming conventions](report_naming.md)
+- [Contributing](CONTRIBUTING.md), [local checks and CI](testing.md) and [nf-core practices](nfcore_practices.md)
+
+## Historical reviews
+
+- [Archived wrapper file-handling review](archive/avian_fasta_wrapper_review.md) covers a separate wrapper snapshot from September 2026.

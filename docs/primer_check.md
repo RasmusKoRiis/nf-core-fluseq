@@ -23,7 +23,9 @@ See the [shared integration guide](https://github.com/RasmusKoRiis/primer-checke
 for database layouts, wrapper overrides, latest-image deployment, ignored errors,
 output interpretation and synthetic tests. The default container must be
 published before first production use. Primer tasks use `errorStrategy 'ignore'`
-and publish CSV/HTML under `primer_check/`; inspect `task_status.csv` for failures.
+and publish CSV and HTML under `primer_check/`. Look for
+`<assay>_primer_report.status.csv` and `<assay>_primer_report.provenance.json`.
+If the files are absent, check the execution trace.
 
 The local standalone harness is `tests/primer_check/main.nf`, with its own
 `nextflow.config`. It can exercise the module using synthetic manifests without

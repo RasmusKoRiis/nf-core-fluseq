@@ -185,12 +185,16 @@ python3 /home/ngs/ngs_scripts/fluseq/master_csv/bin/update_master_csv.py \
   --report /home/ngs/out_fluseq/INF077/reporthuman/INF077.csv
 ```
 
+## Synchronising the wrapper adapter
+
+The pipeline owns `bin/report_schema.py`. See [component ownership](architecture.md) for the update order.
 Keep the operational merger and updater from the wrapper repository. To refresh
 the shared adapter in a compatible wrapper checkout, copy only this file and
 run the wrapper tests.
 
 ```bash
 cp bin/report_schema.py ../ngs_scripts/fluseq/master_csv/bin/
+make check-wrapper WRAPPER_ROOT=../ngs_scripts
 python3 -m pytest -q ../ngs_scripts/fluseq/tests/test_v2_import.py
 ```
 

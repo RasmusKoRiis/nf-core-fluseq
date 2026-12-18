@@ -1,8 +1,7 @@
-# Avian FASTA wrapper: file handling review
+# Archived avian FASTA wrapper review
 
-Reviewed: 2026-09-15.
-
-Wrapper: `/home/rasmuskopperud.riis/Coding/archive/flu-wrappers/avianseq_fasta_wrapper.sh`.
+This review covers the separate `flu-wrappers/avianseq_fasta_wrapper.sh` snapshot from 2026-09-15.
+For the maintained launchers, see the [routine wrapper guide](../routine_wrappers.md).
 
 ## Scope and status
 
@@ -35,7 +34,7 @@ checkout therefore do not establish what an operational run will execute.
 - Display help without loading Conda or contacting external services:
 
   ```bash
-  /home/rasmuskopperud.riis/Coding/archive/flu-wrappers/avianseq_fasta_wrapper.sh --help
+  ./avianseq_fasta_wrapper.sh --help
   ```
 
 - `flock` is now required. The wrapper uses

@@ -1,7 +1,28 @@
-# nf-core/fluseq: Changelog
+# nf-core-fluseq changelog
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## Unreleased
+
+### Added
+
+- Optional `--report_schema` and wrapper `-S` selections for `legacy`, `both` and `v2`. Legacy remains the default. Comparison files go to `report_v2/`.
+- [Header mapping and workbook](docs/usage.md#sample-csv-versions) with one complete list per field in v2. The master importer and QC reader accept both formats.
+- [Compatibility and rollback guide](docs/releases.md), [shared naming conventions](docs/report_naming.md), [troubleshooting](docs/troubleshooting.md) and [component ownership](docs/architecture.md).
+- `make check` shares the CI checks, including the pinned wrapper adapter comparison, with local development.
+
+### Changed
+
+- CI runs on pushes to `master` as well as `dev` and `infrastructure`. The Python job includes the report integration tests and fails on skips.
+- Pre-commit uses the same formatter versions as CI. Each tracked shell script receives its own syntax check.
+- The documentation index separates user guides, reports, administration, development and archived material.
+- The development manifest now uses `1.1.0-dev`. The operational method label is unchanged.
+- The development container starts without privileged mode. Gitpod leaves the installed Nextflow version in place.
+
+### Removed
+
+- Three unused template screenshots and references to the upstream community project in the issue and pull request templates.
 
 ## Infrastructure - 2026-09-11
 

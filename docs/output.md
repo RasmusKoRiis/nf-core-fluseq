@@ -19,11 +19,12 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                 |
 | `fastqc/`        | Raw-read FastQC results for FASTQ modes.                                                             |
 | `multiqc/`       | MultiQC report and data for FASTQ modes.                                                             |
+| `primer_check/`  | Separate [primer reports and status files](primer_check.md) when available.                          |
 | `pipeline_info/` | Execution metadata, software versions, parameters, and reference checksums.                          |
 
 ## Final reports
 
-All four full analysis modes publish their final CSV below `reporthuman/` because routine wrappers depend on that location. The filename is derived from `--runid` for the human and FASTA reports; the avian FASTQ merge currently publishes `fluseq_merged_report.csv`. Human FASTQ reporting also emits a filtered FASTA in the task work directory, but it is not part of the stable published-output contract.
+All four full analysis modes publish their final CSV below `reporthuman/` because routine wrappers depend on that location. The filename is derived from `--runid` for the human and FASTA reports; the avian FASTQ merge currently publishes `fluseq_merged_report.csv`. Human FASTQ and full human FASTA reports also publish `reporthuman/<runid>.fasta`. See [CSV versions](usage.md#sample-csv-versions) for how the primary file is selected.
 
 The final report combines sample identity, subtype, segment coverage, IRMA statistics, Nextclade assignments, subclade nomenclature, reassortment evidence, and mutation annotations when those results apply. See [report_data_dictionary.md](report_data_dictionary.md) for the column-level contract and missing-value rules.
 
@@ -35,7 +36,7 @@ assessment, searchable sample review, segment coverage/read-count summaries,
 and an overview of reported subtypes and characterisation. See the
 [HTML QC report guide](run_qc_report.md) for assessment rules and standalone use.
 
-With `--file human-fasta --drug_resistance_only`, `report/<runid>_drug_resistance_report.csv` is the focused antiviral-resistance result.
+With `--file human-fasta --drug_resistance_only`, `report/<runid>_drug_resistance_report.csv` is the focused antiviral-resistance result. The corresponding `report/<runid>.fasta` is published alongside it.
 
 ## Analysis evidence
 

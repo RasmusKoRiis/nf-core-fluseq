@@ -1,11 +1,16 @@
 name: Feature request
-description: Suggest an idea for the nf-core/fluseq pipeline
+description: Suggest an improvement to nf-core-fluseq
 labels: enhancement
 body:
   - type: textarea
     id: description
     attributes:
-      label: Description of feature
-      description: Please describe your suggestion for a new feature. It might help to describe a problem or use case, plus any alternatives that you have considered.
+      label: What would you like to improve?
+      description: Describe your use case and the outcome you need. Use invented examples only.
     validations:
       required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility
+      description: Which modes, downstream reports or wrapper versions might be affected?

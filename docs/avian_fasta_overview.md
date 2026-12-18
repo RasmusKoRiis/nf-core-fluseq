@@ -121,6 +121,5 @@ pipeline invocation, and result publication. Those activities are separate from
 the Nextflow module inventory above.
 
 The wrapper's selected remote revision can differ from this local checkout.
-Validation mode still uploads report CSVs; it is not a dry run. The current
-[wrapper review and operator notes](avian_fasta_wrapper_review.md) describe the
-installed file safeguards, tested shell behavior, and unresolved issues.
+Validation mode can still upload report CSVs. See the [current launcher guide](routine_wrappers.md).
+The [historical review](archive/avian_fasta_wrapper_review.md) covers a separate wrapper snapshot.

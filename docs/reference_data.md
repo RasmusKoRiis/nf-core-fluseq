@@ -50,4 +50,4 @@ the complete local bundle and restrict task-level network access.
 
 Each workflow hashes the reference files staged for that run and publishes `pipeline_info/reference_manifest.tsv`. The Nextflow parameter dump records the source paths. Archive both files with the final report.
 
-Seasonal subclade rule archives are currently retrieved from immutable Git commit URLs and recorded in `versions.yml`; their reference accessions are versioned. For a completely network-isolated deployment, mirror those immutable URLs internally or vendor the verified rule bundle and configure the process through an institutional network policy.
+Some runtime downloads use moving branches or current datasets. A pipeline commit and the staged-file manifest alone cannot identify all externally retrieved content. Record the versions actually used and retain the corresponding provenance with the report.

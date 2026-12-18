@@ -1,12 +1,9 @@
 # Routine wrapper contract
 
-Wrapper copies are maintained outside this repository in
-`/home/rasmuskopperud.riis/Coding/archive/flu-wrappers` and
-`/home/rasmuskopperud.riis/Coding/projects/ngs_scripts/fluseq`. These are separate files and
-currently differ in reference validation and download behaviour. The
-`ngs_scripts/fluseq/README.md` run examples use
-`/home/ngs/ngs_scripts/fluseq/` on the server. Check the path of the wrapper you
-actually run when applying updates.
+The [ngs_scripts/fluseq bundle](https://github.com/folkehelseinstituttet/ngs_scripts/tree/747eac46e353f9576485fcb8c4d7b89673645952/fluseq)
+contains the launchers with `-S` and their matching master importer. The archived
+`flu-wrappers` scripts are a separate implementation. Check which checkout the
+deployed script comes from. Copying one launcher does not update its helpers.
 
 The launchers are:
 
@@ -15,7 +12,7 @@ The launchers are:
 - `avianseq_wrapper.sh` — avian FASTQ;
 - `avianseq_fasta_wrapper.sh` — avian FASTA.
 
-The infrastructure changes preserve their historical parameter names and the `<outdir>/reporthuman/*.csv` upload location.
+The pipeline preserves historical parameter names and the `<outdir>/reporthuman/*.csv` upload location.
 
 All four v2-compatible `ngs_scripts` launchers accept `-S legacy`, `-S both`
 or `-S v2`. The uppercase flag overrides `FLUSEQ_REPORT_SCHEMA` for human
@@ -32,7 +29,18 @@ for the identifier and header mappings. Validation runs skip master updates.
 
 ## Selecting pipeline code
 
-The human wrappers and avian FASTQ wrapper accept `-b <branch-or-tag>`. The avian FASTA wrapper uses `-g <branch-or-tag>` because `-b` already denotes its source option. Use `infrastructure` for acceptance testing. After merge, use a release tag for routine production.
+The wrapper and pipeline are versioned separately. Each of these launchers defaults to the `master` pipeline branch.
+For comparison on the development branches use the following options with the matching `ngs_scripts` checkout.
+
+| Launcher                    | Pipeline selection for comparing versions | Automatic master update available |
+| --------------------------- | ----------------------------------------- | --------------------------------- |
+| `fluseq_wrapper.sh`         | `-b feature/report-schema-v2 -S both`     | Yes                               |
+| `fluseq_fasta_wrapper.sh`   | `-b feature/report-schema-v2 -S both`     | Yes                               |
+| `avianseq_wrapper.sh`       | `-b feature/report-schema-v2 -S both`     | No                                |
+| `avianseq_fasta_wrapper.sh` | `-g feature/report-schema-v2 -S both`     | Yes                               |
+
+The last launcher reserves `-b` for its source option. Check the logged pipeline source, especially when a local checkout overrides branch selection.
+For a fixed revision pair, see [release compatibility](releases.md#version-compatibility).
 
 ## Seqera/Tower credential
 
@@ -103,7 +111,7 @@ check. Updates to those copies do not update `ngs_scripts/fluseq` automatically.
 
 ## Human mutation reference updates in the flu-wrappers copies
 
-Both human wrappers in `Coding/archive/flu-wrappers` recursively download `references/human/` and
+Both human wrappers in the archived `flu-wrappers` bundle recursively download `references/human/` and
 `references/human_vaccine/` from the selected `Sesongfiler/${SEASON}` directory on
 SMB. The subtype directories and FASTA filenames are preserved under
 `/mnt/tempdata/influensa_db/flu_seq_db/sequence_references/human/` and

@@ -10,21 +10,45 @@ The committed fixtures contain invented records only. Real sequence data, operat
 
 ## Local checks
 
-Run the checks used by CI:
+Use a clean checkout, an isolated Python 3.11 environment, GNU Make, Bash, Git,
+Node.js 22 with `npx`, `curl`, Java, Nextflow, `nf-test` 0.9.5, Docker and `blastn`.
+The Python job uses Nextflow 24.10.2 and the smoke and component jobs also check the latest stable release.
+The Makefile sets the compatible syntax parser. Install the Python dependencies and run the same targets as CI.
 
 ```bash
 python3 -m pip install --requirement requirements-test.txt
-NXF_SYNTAX_PARSER=v1 nextflow config . -profile docker,server
-NXF_SYNTAX_PARSER=v1 nextflow run . --help
-python3 -m pytest -p no:cacheprovider
-nf-test test tests/modules/local/surveillance_summary.nf.test modules/local/cat_fastq/tests/main.nf.test
+make install-black
+make check
+```
+
+| Target               | What it checks                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `make lint`          | Black on Python in `bin/` and `tests/`, Prettier on supported tracked files and Bash syntax for each tracked shell script                  |
+| `make check-wrapper` | Exact match with the [pinned wrapper adapter](releases.md#version-compatibility). Use `WRAPPER_ROOT=../ngs_scripts` to check a local copy. |
+| `make test`          | Python and Nextflow integration tests, metadata, documentation and CSV publication. A skipped test fails this target.                      |
+| `make smoke`         | Configuration, help and small synthetic fixtures                                                                                           |
+| `make nf-test`       | The two component suites selected in the [Makefile](../Makefile)                                                                           |
+
+A local run uses your installed Nextflow version. GitHub runs the version matrix.
+Use `make format` to apply the pinned formatters to tracked files and review the diff before committing.
+To enable the optional local hook, install `pre-commit` and run `pre-commit install` in your checkout.
+The hook calls `make lint` and uses the same tools and versions as CI.
+
+For a focused check of the CSV adapter and standalone merger, run the following from the root.
+
+```bash
+python3 -m pytest -p no:cacheprovider tests/test_report_schema.py tests/test_master_csv.py
 ```
 
 The Python suite also validates all local `meta.yml` files and their input/output declarations. These checks use committed synthetic fixtures and a vendored metadata schema; they do not require private data or local reference database paths. Passing them does not establish complete module coverage or biological acceptance. See [nfcore_practices.md](nfcore_practices.md) for the remaining gaps.
 
-The pipeline currently requires the v1 syntax parser when it is run with Nextflow 26.04 or newer.
+If you also maintain a separate `pipeline-validation` checkout, run `python3 ../pipeline-validation/validate.py quick fluseq --startup` from the checkout for a short human QC-report check, Nextflow startup and a saved evidence record. The sibling `pipeline-validation/README.md` describes the controlled panels for each full-report workflow mode. For human FASTQ panels, `--expected-fasta` compares the published segment sequences with a gold-standard FASTA. Supply `--expected` when you also want to check report fields.
 
-In the shared workspace, run `python3 ../pipeline-validation/validate.py quick fluseq --startup` from the checkout for a short human QC-report check, Nextflow startup and a saved evidence record. The sibling `pipeline-validation/README.md` describes the controlled panels for each full-report workflow mode. For human FASTQ panels, `--expected-fasta` compares the published segment sequences with a gold-standard FASTA. Supply `--expected` when you also want to check report fields.
+## Optional development environments
+
+[Gitpod](../.gitpod.yml) and the [VS Code development container](../.devcontainer/devcontainer.json) are optional editor setups.
+The container starts without privileged mode. Docker-based tests require a working Docker environment.
+Use [local checks](#local-checks) to verify dependencies before relying on either setup.
 
 ## Private human FASTQ acceptance run
 
