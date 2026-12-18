@@ -119,8 +119,8 @@ def test_nextclade_downloads_victoria_dataset_before_local_fallback(tmp_path):
             '  [[ "$5" == --output-dir ]]\n'
             '  mkdir -p "$6"\n'
             '  printf "{}\\n" > "$6/pathogen.json"\n'
-            '  exit 0\n'
-            'fi\n'
+            "  exit 0\n"
+            "fi\n"
             '[[ "$1" == run && "$2" == --input-dataset && "$4" == --output-all ]]\n'
             f'[[ "$3" == "{sample}_{segment}_nextclade_dataset" ]]\n'
             '[[ -f "$3/pathogen.json" && -f "$6" ]]\n'
@@ -153,7 +153,13 @@ def test_nextclade_downloads_victoria_dataset_before_local_fallback(tmp_path):
     result = subprocess.run(
         [NEXTFLOW, "-C", "nextflow.config", "run", "main.nf", "-ansi-log", "false"],
         cwd=tmp_path,
-        env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "NXF_OFFLINE": "true", "NXF_DISABLE_CHECK_LATEST": "true", "NXF_SYNTAX_PARSER": "v1"},
+        env={
+            **os.environ,
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            "NXF_OFFLINE": "true",
+            "NXF_DISABLE_CHECK_LATEST": "true",
+            "NXF_SYNTAX_PARSER": "v1",
+        },
         capture_output=True,
         text=True,
         timeout=90,

@@ -27,11 +27,8 @@ def test_flumut_attempts_update_with_bundled_database_fallback():
 
 
 def test_subclade_rules_always_download_latest_main_branches():
-    source = (ROOT / "modules" / "local" / "subclade_nomenclature_rules" / "main.nf").read_text(
-        encoding="utf-8"
-    )
+    source = (ROOT / "modules" / "local" / "subclade_nomenclature_rules" / "main.nf").read_text(encoding="utf-8")
 
     assert "cache false" in source
     assert source.count("archive/refs/heads/main.tar.gz") == 3
     assert not re.search(r"archive/[0-9a-f]{40}\.tar\.gz", source)
-

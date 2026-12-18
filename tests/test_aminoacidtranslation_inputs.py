@@ -25,8 +25,7 @@ def test_translation_handles_coverage_names_and_preserves_segment_outputs(tmp_pa
         (tmp_path / "datasets" / f"TEST_{dataset_segment}").mkdir(parents=True)
     (tmp_path / "subtype.txt").write_bytes(b"TEST\r\n")
     (tmp_path / "nextflow.config").write_text(
-        "process.executor = 'local'\n"
-        "process { withName: AMINOACIDTRANSLATION { errorStrategy = 'terminate' } }\n"
+        "process.executor = 'local'\n" "process { withName: AMINOACIDTRANSLATION { errorStrategy = 'terminate' } }\n"
     )
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -109,6 +108,6 @@ def test_translation_handles_coverage_names_and_preserves_segment_outputs(tmp_pa
     for segment in segments:
         assert (task_dir / f"{sample}_{segment}_nextclade.json").read_text().strip() == segment
         dataset_segment = "M" if segment == "MP" else segment
-        assert (task_dir / f"{sample}_{segment}_dataset_path.txt").read_text().strip().endswith(
-            f"TEST_{dataset_segment}"
+        assert (
+            (task_dir / f"{sample}_{segment}_dataset_path.txt").read_text().strip().endswith(f"TEST_{dataset_segment}")
         )

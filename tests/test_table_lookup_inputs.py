@@ -20,9 +20,7 @@ def test_lookup_scripts_accept_header_only_mutation_tables(tmp_path, script_name
     mutations = tmp_path / "header_only.csv"
     mutations.write_text("Sample,M2 inhibition full amino acid list\n", encoding="utf-8")
     workbook = tmp_path / "lookup.xlsx"
-    pd.DataFrame(
-        [{"segment": "M2", "subtype": "H5N1", "mutation": "S31N"}]
-    ).to_excel(workbook, index=False)
+    pd.DataFrame([{"segment": "M2", "subtype": "H5N1", "mutation": "S31N"}]).to_excel(workbook, index=False)
     output = tmp_path / "lookup.csv"
 
     result = subprocess.run(
@@ -69,12 +67,22 @@ def test_dr_lookup_requires_all_mutations_in_a_row(tmp_path, workbook_entries, s
     output = tmp_path / "lookup.csv"
 
     subprocess.run(
-        [sys.executable, ROOT / "bin/table_lookup.py", mutations, output, workbook, "NA", "test", "sample", "inhibtion"],
+        [
+            sys.executable,
+            ROOT / "bin/table_lookup.py",
+            mutations,
+            output,
+            workbook,
+            "NA",
+            "test",
+            "sample",
+            "inhibtion",
+        ],
         check=True,
     )
 
     with output.open(encoding="utf-8", newline="") as handle:
-        row, = csv.DictReader(handle)
+        (row,) = csv.DictReader(handle)
     assert set(row["NA inhibtion mutations"].split(";")) == expected
 
 

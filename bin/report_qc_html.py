@@ -98,9 +98,11 @@ def reference_hit(row, segment):
         parts = [part.strip() for part in reference.split("|")]
         if len(parts) == 3:
             hit["origin"], hit["subtype"] = parts[:2]
-            hit["state"] = "Partial annotation" if any(
-                not clean(part) or part.upper() == "UNKNOWN" for part in parts
-            ) else "Reference hit"
+            hit["state"] = (
+                "Partial annotation"
+                if any(not clean(part) or part.upper() == "UNKNOWN" for part in parts)
+                else "Reference hit"
+            )
         else:
             hit["state"] = "Reported text"
     return hit
@@ -124,7 +126,14 @@ def read_relative_reads(path, rows):
     if not rows and not raw.strip():
         return evidence, source
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), delimiter="\t")
-    required = {"Sample", "Segment", "Relative_Reads_Status", "Relative_Reads_Pct", "Segment_Reads", "Other_Segment_Reads"}
+    required = {
+        "Sample",
+        "Segment",
+        "Relative_Reads_Status",
+        "Relative_Reads_Pct",
+        "Segment_Reads",
+        "Other_Segment_Reads",
+    }
     if not required.issubset(reader.fieldnames or []):
         raise ValueError(f"{path.name} lacks required segment QC columns.")
     for row in reader:
@@ -219,8 +228,11 @@ def summarise_sample(row, fields):
         "lr_segments": reported_lr_segments(raw_qc),
         "review_reasons": reasons,
         "coverage": cov,
-        "internal_barcode": {key.removeprefix("Internal_Barcode_"): clean(value) or "Unavailable"
-                             for key, value in row.items() if key.startswith("Internal_Barcode_")},
+        "internal_barcode": {
+            key.removeprefix("Internal_Barcode_"): clean(value) or "Unavailable"
+            for key, value in row.items()
+            if key.startswith("Internal_Barcode_")
+        },
         "segment_reads": {seg: number(row.get(f"DEPTH_{seg}")) for seg in SEGMENTS},
         "nextclade_qc": nextclade,
         "missing_nextclade_qc": absent,
@@ -368,7 +380,7 @@ def screen_row(sample, groups):
     reason = sample["reassortment_reasons"] or sample.get("reassortment_conclusion")
     status = f'<span class="badge {tone}">{esc(screen)}</span>'
     if reason:
-        status = f'<details><summary>{status}</summary><p>{esc(reason)}</p></details>'
+        status = f"<details><summary>{status}</summary><p>{esc(reason)}</p></details>"
     cells = []
     for seg, hit in sample["reassortment_segments"].items():
         state = hit["state"]
@@ -390,9 +402,11 @@ def screen_row(sample, groups):
         if hit["raw"]:
             details.append(f'<dt>Reported hit</dt><dd>{esc(hit["raw"])}</dd>')
         if read:
-            details.append(f'<dt>Relative-read check</dt><dd>{esc(read["status"])}</dd>'
-                           f'<dt>Segment reads / other pool reads</dt><dd>{fmt(read["reads"])} / {fmt(read["other_reads"])}</dd>'
-                           f'<dt>Pool-relative reads</dt><dd>{fmt(read["percent"], "%", 6)}</dd>')
+            details.append(
+                f'<dt>Relative-read check</dt><dd>{esc(read["status"])}</dd>'
+                f'<dt>Segment reads / other pool reads</dt><dd>{fmt(read["reads"])} / {fmt(read["other_reads"])}</dd>'
+                f'<dt>Pool-relative reads</dt><dd>{fmt(read["percent"], "%", 6)}</dd>'
+            )
             if read["pool"]:
                 details.append(f'<dt>Pool</dt><dd>{esc(read["pool"])}</dd>')
         elif seg in sample["lr_segments"]:
@@ -400,8 +414,10 @@ def screen_row(sample, groups):
         if details:
             label = f'<details><summary>{label}</summary><dl>{"".join(details)}</dl></details>'
         cells.append(f'<td class="hit {color}">{label}</td>')
-    return (f'<tr data-screen="{esc(screen)}" data-lr="{int(bool(sample["lr_segments"]))}">'
-            f'<th scope="row">{esc(sample["sample"])}</th><td>{status}</td>{"".join(cells)}</tr>')
+    return (
+        f'<tr data-screen="{esc(screen)}" data-lr="{int(bool(sample["lr_segments"]))}">'
+        f'<th scope="row">{esc(sample["sample"])}</th><td>{status}</td>{"".join(cells)}</tr>'
+    )
 
 
 def render(report, template):
@@ -471,8 +487,12 @@ def render(report, template):
     )
     reported = report["counts"]["reported_qc"]
     screen_counts = report["counts"]["reassortment_status"]
-    group_counts = Counter((hit["origin"], hit["subtype"]) for sample in samples
-                           for hit in sample["reassortment_segments"].values() if hit["state"] == "Reference hit")
+    group_counts = Counter(
+        (hit["origin"], hit["subtype"])
+        for sample in samples
+        for hit in sample["reassortment_segments"].values()
+        if hit["state"] == "Reference hit"
+    )
     group_keys = sorted(group_counts, key=lambda key: (-group_counts[key], key))
     groups = {key: f"group-{index}" for index, key in enumerate(group_keys[:6])}
     replacements = {
@@ -496,9 +516,12 @@ def render(report, template):
         "SEGMENT_ROWS": segment_rows,
         "SAMPLE_ROWS": "".join(rows),
         "SCREEN_ROWS": "".join(screen_row(sample, groups) for sample in samples),
-        "SCREEN_OPTIONS": "".join(f'<option value="{esc(key)}">{esc(key)} ({count})</option>'
-                                  for key, count in screen_counts.items()),
-        "SCREEN_COUNTS": esc(" · ".join(f"{count} {key.lower()}" for key, count in screen_counts.items()) or "No samples"),
+        "SCREEN_OPTIONS": "".join(
+            f'<option value="{esc(key)}">{esc(key)} ({count})</option>' for key, count in screen_counts.items()
+        ),
+        "SCREEN_COUNTS": esc(
+            " · ".join(f"{count} {key.lower()}" for key, count in screen_counts.items()) or "No samples"
+        ),
         "LR_SAMPLES": str(report["counts"]["lr_samples"]),
         "LR_SEGMENTS": str(report["counts"]["lr_segments"]),
         "SEGMENT_HEADERS": "".join(f'<th scope="col">{seg}</th>' for seg in SEGMENTS),

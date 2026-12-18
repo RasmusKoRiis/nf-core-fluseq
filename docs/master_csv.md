@@ -16,12 +16,12 @@ The three XML files in `assets/master_csv/` are copies of the supplied import
 templates. The merge decodes their Base64 field names and applies their direct
 field mappings. Unsupported parsing/default rules fail explicitly.
 
-| Input | Identifier rule |
-| --- | --- |
-| Existing master | `Key` identifies one row |
-| LabWare metadata | `RekvNr` becomes master `Key`, as specified by `LABWAREDIRECT.xml` |
-| FASTQ report | `Sample` becomes `NGS_LW_ID`; join this to metadata or existing master `NGS_LW_ID` to obtain `Key`; unmatched samples use `Sample` as a provisional `Key` |
-| FASTA report | Match `OriginalName` exactly to `NGS_LW_ID` to find the master `Key`. Otherwise use `OriginalName` as the key. Retain `SampleID` as an extra field. |
+| Input            | Identifier rule                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing master  | `Key` identifies one row                                                                                                                                  |
+| LabWare metadata | `RekvNr` becomes master `Key`, as specified by `LABWAREDIRECT.xml`                                                                                        |
+| FASTQ report     | `Sample` becomes `NGS_LW_ID`; join this to metadata or existing master `NGS_LW_ID` to obtain `Key`; unmatched samples use `Sample` as a provisional `Key` |
+| FASTA report     | Match `OriginalName` exactly to `NGS_LW_ID` to find the master `Key`. Otherwise use `OriginalName` as the key. Retain `SampleID` as an extra field.       |
 
 No identifier is converted to a number, split, or approximately matched. Leading
 zeros remain intact. Samples without matching metadata are still included, with
@@ -129,21 +129,21 @@ wrappers, and directory
 The metadata share is deliberately not inferred from the Windows drive letter.
 Either CSV may independently use a mounted path or SMB.
 
-| Environment variable | Default / purpose |
-| --- | --- |
-| `FLUSEQ_MASTER_UPDATE` | `auto`, `true`, or `false` |
-| `FLUSEQ_MASTER_CSV` | Mounted master path; overrides master SMB settings |
-| `FLUSEQ_METADATA_CSV` | Mounted metadata path; overrides metadata SMB settings |
-| `FLUSEQ_MASTER_SMB_SHARE` | `//pos1-fhi-svm01.fhi.no/styrt` |
-| `FLUSEQ_MASTER_SMB_DIR` | Master directory above |
-| `FLUSEQ_MASTER_SMB_NAME` | `master.csv` |
-| `FLUSEQ_METADATA_SMB_SHARE` | Must be supplied for metadata over SMB |
-| `FLUSEQ_METADATA_SMB_DIR` | `Prod/FromSecure/LW_Datauttrekk` |
-| `FLUSEQ_METADATA_SMB_NAME` | `NGS_PREP_INF_report.csv` |
-| `FLUSEQ_MASTER_SMB_AUTH` | `/home/ngs/.smbcreds` |
-| `FLUSEQ_METADATA_SMB_AUTH` | Same as master auth unless overridden |
+| Environment variable            | Default / purpose                                                 |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `FLUSEQ_MASTER_UPDATE`          | `auto`, `true`, or `false`                                        |
+| `FLUSEQ_MASTER_CSV`             | Mounted master path; overrides master SMB settings                |
+| `FLUSEQ_METADATA_CSV`           | Mounted metadata path; overrides metadata SMB settings            |
+| `FLUSEQ_MASTER_SMB_SHARE`       | `//pos1-fhi-svm01.fhi.no/styrt`                                   |
+| `FLUSEQ_MASTER_SMB_DIR`         | Master directory above                                            |
+| `FLUSEQ_MASTER_SMB_NAME`        | `master.csv`                                                      |
+| `FLUSEQ_METADATA_SMB_SHARE`     | Must be supplied for metadata over SMB                            |
+| `FLUSEQ_METADATA_SMB_DIR`       | `Prod/FromSecure/LW_Datauttrekk`                                  |
+| `FLUSEQ_METADATA_SMB_NAME`      | `NGS_PREP_INF_report.csv`                                         |
+| `FLUSEQ_MASTER_SMB_AUTH`        | `/home/ngs/.smbcreds`                                             |
+| `FLUSEQ_METADATA_SMB_AUTH`      | Same as master auth unless overridden                             |
 | `FLUSEQ_MASTER_NONEMPTY_REPORT` | `false`; set `true` to preserve old values for empty report cells |
-| `FLUSEQ_MASTER_TOOLS` | Wrapper directory's `master_csv` subdirectory |
+| `FLUSEQ_MASTER_TOOLS`           | Wrapper directory's `master_csv` subdirectory                     |
 
 Export these settings in the server's existing launch environment. The early
 `--check-config` hook checks local paths/settings before analysis; remote access

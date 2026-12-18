@@ -15,7 +15,7 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | `flumut/`        | FluMut markers, mutation, literature, and converted files.                                           |
 | `genin2/`        | GenIn2 results and the slim report used by avian reporting.                                          |
 | `surveillance/`  | Surveillance summaries for full human FASTA, avian FASTA, and avian FASTQ runs.                      |
-| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                  |
+| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                 |
 | `fastqc/`        | Raw-read FastQC results for FASTQ modes.                                                             |
 | `multiqc/`       | MultiQC report and data for FASTQ modes.                                                             |
 | `pipeline_info/` | Execution metadata, software versions, parameters, and reference checksums.                          |

@@ -39,52 +39,52 @@ they do not imply that every sample produces a result from every module.
 
 ### Sample identity, formatting, and provenance
 
-| Module | Short description |
-| --- | --- |
-| `EMIT_FASTA_RECORD` | Writes individual FASTA records with their assigned internal identifiers and filenames. |
-| `WRITE_ID_MAP` | Writes `id_map.tsv`, linking internal sample identifiers to the original sample names derived from headers. |
-| `REHEADER_TO_UID` | Standardises selected FASTA headers using the internal sample identifier. |
-| `FASTA_CONFIGURATIONFASTA` | Prepares sequence-file formats used by the different analysis and reporting tools. |
-| `REFERENCE_PROVENANCE` | Records SHA-256 checksums of staged reference files so their identity can be audited. |
+| Module                     | Short description                                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `EMIT_FASTA_RECORD`        | Writes individual FASTA records with their assigned internal identifiers and filenames.                     |
+| `WRITE_ID_MAP`             | Writes `id_map.tsv`, linking internal sample identifiers to the original sample names derived from headers. |
+| `REHEADER_TO_UID`          | Standardises selected FASTA headers using the internal sample identifier.                                   |
+| `FASTA_CONFIGURATIONFASTA` | Prepares sequence-file formats used by the different analysis and reporting tools.                          |
+| `REFERENCE_PROVENANCE`     | Records SHA-256 checksums of staged reference files so their identity can be audited.                       |
 
 ### Sequence quality and classification
 
-| Module | Short description |
-| --- | --- |
-| `SEGMENTIFENTIFIER` | Identifies influenza segments using sequence comparisons. |
-| `SUBTYPEFINDER` | Produces influenza subtype assignments and supporting status tables. |
-| `COVERAGE` | Assesses consensus-sequence completeness and produces quality-filtered sequence files. Its coverage measure is not raw-read sequencing depth. |
-| `GENOTYPING` | Produces genotype assignments by comparison with reference data. |
-| `NEXTCLADE` | Produces clade assignments and sequence-analysis summaries. |
-| `REASSORTMENT` | Summarises evidence concerning differences in segment ancestry. |
-| `GENIN2` | Produces an additional genotype assessment using GENIN2. |
+| Module              | Short description                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SEGMENTIFENTIFIER` | Identifies influenza segments using sequence comparisons.                                                                                     |
+| `SUBTYPEFINDER`     | Produces influenza subtype assignments and supporting status tables.                                                                          |
+| `COVERAGE`          | Assesses consensus-sequence completeness and produces quality-filtered sequence files. Its coverage measure is not raw-read sequencing depth. |
+| `GENOTYPING`        | Produces genotype assignments by comparison with reference data.                                                                              |
+| `NEXTCLADE`         | Produces clade assignments and sequence-analysis summaries.                                                                                   |
+| `REASSORTMENT`      | Summarises evidence concerning differences in segment ancestry.                                                                               |
+| `GENIN2`            | Produces an additional genotype assessment using GENIN2.                                                                                      |
 
 ### Biological annotations
 
 These descriptions identify the purpose of each component without specifying
 mutation targets, analysis settings, or interpretation criteria.
 
-| Module | Short description |
-| --- | --- |
-| `AMINOACIDTRANSLATION` | Produces protein-sequence representations of consensus sequences. |
-| `MUTATION` | Produces reference-comparison annotations for the avian reporting workflow. |
-| `TABLELOOKUP` | Adds reference-table annotations concerning antiviral resistance. |
-| `TABLELOOKUP_MAMMALIAN` | Adds reference-table annotations concerning mammalian adaptation. |
-| `FLUMUT` | Produces influenza marker annotations and associated literature information. |
+| Module                  | Short description                                                            |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `AMINOACIDTRANSLATION`  | Produces protein-sequence representations of consensus sequences.            |
+| `MUTATION`              | Produces reference-comparison annotations for the avian reporting workflow.  |
+| `TABLELOOKUP`           | Adds reference-table annotations concerning antiviral resistance.            |
+| `TABLELOOKUP_MAMMALIAN` | Adds reference-table annotations concerning mammalian adaptation.            |
+| `FLUMUT`                | Produces influenza marker annotations and associated literature information. |
 
 ### Conversion and combined reporting
 
-| Module | Short description |
-| --- | --- |
-| `FLUMUT_CONVERSION` | Converts FluMut output into the pipeline's reporting format. |
-| `SLIM_GENIN2_REPORT` | Selects the GENIN2 columns used in the combined report. |
-| `SURVEILLANCE_SUMMARY` | Combines quality, classification, and annotation evidence into structured surveillance summaries. |
-| `REPORTAVIANFASTA` | Builds the combined avian FASTA CSV report, including sample identity and available results from the analysis branches. |
+| Module                 | Short description                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `FLUMUT_CONVERSION`    | Converts FluMut output into the pipeline's reporting format.                                                            |
+| `SLIM_GENIN2_REPORT`   | Selects the GENIN2 columns used in the combined report.                                                                 |
+| `SURVEILLANCE_SUMMARY` | Combines quality, classification, and annotation evidence into structured surveillance summaries.                       |
+| `REPORTAVIANFASTA`     | Builds the combined avian FASTA CSV report, including sample identity and available results from the analysis branches. |
 
 ### Imported but inactive
 
-| Module | Status |
-| --- | --- |
+| Module          | Status                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
 | `MUTATIONHUMAN` | A human-influenza reference-comparison module. It is imported, but its call is commented out in this workflow. |
 
 Raw-read processing modules such as FastQC, Chopper, and IRMA are not invoked
@@ -94,13 +94,13 @@ by this FASTA workflow. MultiQC is also not invoked here.
 
 Output directories are relative to the run's result directory:
 
-| Location | What it contains |
-| --- | --- |
-| `reporthuman/` | The combined avian FASTA CSV report. The directory retains its historical name for wrapper compatibility. |
-| `subtyping/`, `genotyping/`, `nextclade/`, `reassortment/` | Supporting classification results. |
-| `flumut/`, `genin2/` | Tool-specific results and reporting conversions. |
-| `surveillance/` | Structured surveillance summaries. |
-| `pipeline_info/` | Execution metadata and the reference checksum manifest. |
+| Location                                                   | What it contains                                                                                          |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `reporthuman/`                                             | The combined avian FASTA CSV report. The directory retains its historical name for wrapper compatibility. |
+| `subtyping/`, `genotyping/`, `nextclade/`, `reassortment/` | Supporting classification results.                                                                        |
+| `flumut/`, `genin2/`                                       | Tool-specific results and reporting conversions.                                                          |
+| `surveillance/`                                            | Structured surveillance summaries.                                                                        |
+| `pipeline_info/`                                           | Execution metadata and the reference checksum manifest.                                                   |
 
 Use sample identity and quality information to establish which records a report
 describes. A missing result is not automatically a negative finding, and a

@@ -28,22 +28,32 @@ def save(path, data, delimiter=";", encoding="utf-8-sig"):
 
 
 def inputs(tmp_path):
-    master = save(tmp_path / "master.csv", table(
-        "Key;NGS_LW_ID;Comment_GC_Tessy;NGS_Reads_HA;NC_HA_Subclade;Custom",
-        ["001", "SEQ-001", "keep; this", "100", "old annotation", "old"],
-        ["002", "SEQ-002", "untouched", "88", "existing", "retain"],
-    ))
-    metadata = save(tmp_path / "metadata.csv", table(
-        "Key;RekvNr;NGS_LW_ID;Pasient_Kjonn;Prove_Maanad;INF_Res;Added_metadata;NGS_Sekvens_Resultat",
-        ["source-001", "001", "SEQ-001", "value", "01", "fresh", "æøå;\nquoted \"text\"", "stale"],
-        ["source-003", "003", "SEQ-003", "value", "02", "fresh", "new", "stale"],
-        ["source-004", "004", "SEQ-004", "value", "02", "not analysed", "new", "stale"],
-    ))
-    report = save(tmp_path / "report.csv", table(
-        "Sample;RunID;Coverage-MP;subclade;Sekvens_Resultat;New_report_column",
-        ["SEQ-001", "RUN02", "0", "", "current", "0010"],
-        ["SEQ-003", "RUN02", "99.5", "annotation", "current", "NA"],
-    ), delimiter=",")
+    master = save(
+        tmp_path / "master.csv",
+        table(
+            "Key;NGS_LW_ID;Comment_GC_Tessy;NGS_Reads_HA;NC_HA_Subclade;Custom",
+            ["001", "SEQ-001", "keep; this", "100", "old annotation", "old"],
+            ["002", "SEQ-002", "untouched", "88", "existing", "retain"],
+        ),
+    )
+    metadata = save(
+        tmp_path / "metadata.csv",
+        table(
+            "Key;RekvNr;NGS_LW_ID;Pasient_Kjonn;Prove_Maanad;INF_Res;Added_metadata;NGS_Sekvens_Resultat",
+            ["source-001", "001", "SEQ-001", "value", "01", "fresh", 'æøå;\nquoted "text"', "stale"],
+            ["source-003", "003", "SEQ-003", "value", "02", "fresh", "new", "stale"],
+            ["source-004", "004", "SEQ-004", "value", "02", "not analysed", "new", "stale"],
+        ),
+    )
+    report = save(
+        tmp_path / "report.csv",
+        table(
+            "Sample;RunID;Coverage-MP;subclade;Sekvens_Resultat;New_report_column",
+            ["SEQ-001", "RUN02", "0", "", "current", "0010"],
+            ["SEQ-003", "RUN02", "99.5", "annotation", "current", "NA"],
+        ),
+        delimiter=",",
+    )
     return master, metadata, report
 
 
@@ -52,7 +62,7 @@ def test_fastq_merge_update_insert_preserve_and_idempotence(tmp_path):
     original = master.read_bytes()
     stats = merge.merge_files(master, metadata, report, "fastq")
     headers, rows = merge.read_table(master)
-    assert headers[:len(merge.schema()[0])] == merge.schema()[0]
+    assert headers[: len(merge.schema()[0])] == merge.schema()[0]
     assert len(headers) == len(set(headers))
     assert [row["Key"] for row in rows] == ["001", "002", "003"]
     assert stats["added"] == 1 and stats["updated"] == 1 and stats["total"] == 3
@@ -82,11 +92,15 @@ def test_fastq_merge_update_insert_preserve_and_idempotence(tmp_path):
 
 def test_fasta_uses_original_name_keeps_depth_and_never_joins_uid(tmp_path):
     master, metadata, _ = inputs(tmp_path)
-    report = save(tmp_path / "fasta.csv", table(
-        "SampleID;OriginalName;Sample;RunID;Coverage-M;NC_HA_Subclade",
-        ["UID123", "001", "UID123", "FASTA02", "98", "annotation"],
-        ["UID456", "unmatched-name", "UID456", "FASTA02", "99", "annotation"],
-    ), delimiter=",")
+    report = save(
+        tmp_path / "fasta.csv",
+        table(
+            "SampleID;OriginalName;Sample;RunID;Coverage-M;NC_HA_Subclade",
+            ["UID123", "001", "UID123", "FASTA02", "98", "annotation"],
+            ["UID456", "unmatched-name", "UID456", "FASTA02", "99", "annotation"],
+        ),
+        delimiter=",",
+    )
     stats = merge.merge_files(master, metadata, report, "fasta")
     _, rows = merge.read_table(master)
     assert [row["Key"] for row in rows] == ["001", "002", "unmatched-name"]
@@ -124,7 +138,7 @@ def test_fasta_name_resolves_previous_unmatched_uid_when_metadata_arrives(tmp_pa
     assert merge.merge_files(master, metadata, report, "fasta")["without_metadata"] == 1
     save(metadata, table("RekvNr;NGS_LW_ID", ["0001", "SEQ1"]))
     stats = merge.merge_files(master, metadata, report, "fasta")
-    row, = merge.read_table(master)[1]
+    (row,) = merge.read_table(master)[1]
     assert row["Key"] == "0001" and row["NGS_LW_ID"] == "SEQ1"
     assert stats["added"] == stats["without_metadata"] == 0
 
@@ -147,10 +161,22 @@ def test_csv_roundtrip(encoding, delimiter, tmp_path):
     assert merge.read_table(path) == expected
 
 
-@pytest.mark.parametrize("bad", [
-    "duplicate_master", "duplicate_metadata", "duplicate_report", "ambiguous_sequence", "missing_sample",
-    "missing_key", "missing_source", "empty_report", "column_collision", "duplicate_header", "ragged_row",
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "duplicate_master",
+        "duplicate_metadata",
+        "duplicate_report",
+        "ambiguous_sequence",
+        "missing_sample",
+        "missing_key",
+        "missing_source",
+        "empty_report",
+        "column_collision",
+        "duplicate_header",
+        "ragged_row",
+    ],
+)
 def test_invalid_inputs_never_modify_master(tmp_path, bad):
     master, metadata, report = inputs(tmp_path)
     path = report
@@ -206,8 +232,20 @@ def test_preview_cli_and_failure_exit(tmp_path):
     master, metadata, report = inputs(tmp_path)
     before = master.read_bytes()
     output = tmp_path / "preview.csv"
-    command = [sys.executable, str(ROOT / "bin/merge_master_csv.py"), "--master", str(master),
-               "--metadata", str(metadata), "--report", str(report), "--workflow", "fastq", "--output", str(output)]
+    command = [
+        sys.executable,
+        str(ROOT / "bin/merge_master_csv.py"),
+        "--master",
+        str(master),
+        "--metadata",
+        str(metadata),
+        "--report",
+        str(report),
+        "--workflow",
+        "fastq",
+        "--output",
+        str(output),
+    ]
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert len(merge.read_table(output)[1]) == 3 and master.read_bytes() == before
@@ -219,9 +257,11 @@ def test_xml_bindings_and_exact_base_schema():
     columns, canonical = merge.schema()
     assert len(columns) == 193
     assert len(set(columns)) == len(columns)
-    for name, expected in (("FLUSEQ", ("Sample", "NGS_LW_ID")),
-                           ("FLUSEQFASTA", ("OriginalName", "Key")),
-                           ("LABWAREDIRECT", ("RekvNr", "Key"))):
+    for name, expected in (
+        ("FLUSEQ", ("Sample", "NGS_LW_ID")),
+        ("FLUSEQFASTA", ("OriginalName", "Key")),
+        ("LABWAREDIRECT", ("RekvNr", "Key")),
+    ):
         mapping = merge.read_mapping(merge.ASSETS / (name + ".xml"), canonical)
         assert mapping[expected[0]] == expected[1]
         # Every mapped XML field is either in the required schema or retained by name.
@@ -238,9 +278,11 @@ def test_unsupported_xml_transform_fails(tmp_path):
 def test_external_edit_detected_before_replace(tmp_path, monkeypatch):
     master, metadata, report = inputs(tmp_path)
     original_write = merge.write_table
+
     def write_and_edit(*args):
         original_write(*args)
         master.write_text("Key;manual\nchanged;yes\n")
+
     monkeypatch.setattr(merge, "write_table", write_and_edit)
     with pytest.raises(merge.MergeError, match="changed during merge"):
         merge.merge_files(master, metadata, report, "fastq")
@@ -250,8 +292,10 @@ def test_external_edit_detected_before_replace(tmp_path, monkeypatch):
 def test_failed_replace_preserves_master_and_backup(tmp_path, monkeypatch):
     master, metadata, report = inputs(tmp_path)
     original = master.read_bytes()
+
     def fail(*args):
         raise OSError("simulated replace failure")
+
     monkeypatch.setattr(merge.os, "replace", fail)
     with pytest.raises(OSError):
         merge.merge_files(master, metadata, report, "fastq")
@@ -294,8 +338,13 @@ def test_smb_transaction(tmp_path, failure):
     master, metadata, report = inputs(tmp_path)
     original = master.read_bytes()
     remote = FakeSMB(original, failure)
-    config = {"master": None, "metadata": str(metadata), "master_smb": remote,
-              "master_name": "master.csv", "nonempty_report": False}
+    config = {
+        "master": None,
+        "metadata": str(metadata),
+        "master_smb": remote,
+        "master_name": "master.csv",
+        "nonempty_report": False,
+    }
     if failure:
         with pytest.raises(merge.MergeError):
             update.update(config, report, "fastq")
@@ -309,13 +358,16 @@ def test_smb_transaction(tmp_path, failure):
 
 
 def test_smb_zero_exit_status_with_error_is_failure(monkeypatch):
-    monkeypatch.setattr(update.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
-        [], 0, "NT_STATUS_ACCESS_DENIED opening remote file", ""))
+    monkeypatch.setattr(
+        update.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess([], 0, "NT_STATUS_ACCESS_DENIED opening remote file", ""),
+    )
     with pytest.raises(merge.MergeError, match="NT_STATUS_ACCESS_DENIED"):
         update.SMB("//server/share", "directory with spaces", "/unused").command("get", "a", "b")
 
 
-@pytest.mark.parametrize("path", ['file; rm master.csv', '"quoted"', 'line\nbreak', '*', '?'])
+@pytest.mark.parametrize("path", ["file; rm master.csv", '"quoted"', "line\nbreak", "*", "?"])
 def test_reject_smb_command_injection(path):
     with pytest.raises(merge.MergeError):
         update.smb_quote(path)
@@ -323,9 +375,11 @@ def test_reject_smb_command_injection(path):
 
 def test_smb_quoting_and_subprocess_arguments(monkeypatch):
     calls = []
+
     def run(args, **kwargs):
         calls.append((args, kwargs))
         return subprocess.CompletedProcess(args, 0, "", "")
+
     monkeypatch.setattr(update.subprocess, "run", run)
     update.SMB("//server/share", "directory with spaces", "/auth").command("rename", "stage.csv", "master.csv", "-f")
     args, options = calls[0]
@@ -346,7 +400,9 @@ def test_wrapper_configuration_and_validation_skip(tmp_path):
 
 def test_wrapper_entrypoint_runs_merge_and_skips_validation(tmp_path):
     master, metadata, report = inputs(tmp_path)
-    env = dict(os.environ, FLUSEQ_MASTER_UPDATE="true", FLUSEQ_MASTER_CSV=str(master), FLUSEQ_METADATA_CSV=str(metadata))
+    env = dict(
+        os.environ, FLUSEQ_MASTER_UPDATE="true", FLUSEQ_MASTER_CSV=str(master), FLUSEQ_METADATA_CSV=str(metadata)
+    )
     command = [sys.executable, str(ROOT / "bin/update_master_csv.py"), "--workflow", "fastq", "--report", str(report)]
     original = master.read_bytes()
     assert subprocess.run(command + ["--check-config"], env=env, capture_output=True).returncode == 0
@@ -390,6 +446,7 @@ def test_smb_detects_nonparticipating_writer(tmp_path):
     remote = FakeSMB(master.read_bytes())
     original_command = remote.command
     reads = 0
+
     def command(verb, *args):
         nonlocal reads
         if verb == "get" and args[0] == "master.csv":
@@ -397,9 +454,15 @@ def test_smb_detects_nonparticipating_writer(tmp_path):
             if reads == 2:
                 remote.files["master.csv"] = b"Key;manual\nchanged;yes\n"
         original_command(verb, *args)
+
     remote.command = command
-    config = {"master": None, "metadata": str(metadata), "master_smb": remote,
-              "master_name": "master.csv", "nonempty_report": False}
+    config = {
+        "master": None,
+        "metadata": str(metadata),
+        "master_smb": remote,
+        "master_name": "master.csv",
+        "nonempty_report": False,
+    }
     with pytest.raises(merge.MergeError, match="Remote master changed"):
         update.update(config, report, "fastq")
     assert remote.files["master.csv"] == b"Key;manual\nchanged;yes\n"
@@ -411,8 +474,13 @@ def test_smb_metadata_download_with_mounted_master(tmp_path):
     master, metadata, report = inputs(tmp_path)
     remote = FakeSMB(b"unused")
     remote.files["metadata.csv"] = metadata.read_bytes()
-    config = {"master": str(master), "metadata": None, "metadata_smb": remote,
-              "metadata_name": "metadata.csv", "nonempty_report": False}
+    config = {
+        "master": str(master),
+        "metadata": None,
+        "metadata_smb": remote,
+        "metadata_name": "metadata.csv",
+        "nonempty_report": False,
+    }
     assert update.update(config, report, "fastq")["added"] == 1
 
 
@@ -457,7 +525,7 @@ def test_later_metadata_enriches_provisional_row_without_duplicate(tmp_path, wor
     value = "SEQ-NEW" if workflow == "fastq" else "0003"
     save(report, table(identifier + ";RunID", [value, "RUN04"]))
     stats = merge.merge_files(master, metadata, report, workflow)
-    row, = merge.read_table(master)[1]
+    (row,) = merge.read_table(master)[1]
     assert stats["updated"] == 1 and stats["added"] == stats["without_metadata"] == 0
     assert row["Key"] == "0003" and row["NGS_LW_ID"] == "SEQ-NEW"
     assert row[merge.KEY_SOURCE] == "RekvNr"
