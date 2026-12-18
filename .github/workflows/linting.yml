@@ -6,6 +6,7 @@ permissions:
 on:
   push:
     branches:
+      - master
       - dev
       - infrastructure
   pull_request:
@@ -29,7 +30,7 @@ jobs:
           node-version: "22"
 
       - name: Check supported text formats
-        run: npx --yes prettier@3.6.2 --check . --ignore-unknown
+        run: make prettier
 
   black:
     name: Black
@@ -44,10 +45,10 @@ jobs:
           python-version: "3.11"
 
       - name: Install Black
-        run: python -m pip install black==25.1.0
+        run: make install-black
 
       - name: Check Python formatting
-        run: python -m black --check bin tests
+        run: make black
 
   shell:
     name: Shell syntax
@@ -57,4 +58,4 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Validate tracked shell scripts
-        run: bash -n bin/fasta_drug_resistance_wrapper.sh scripts/run_private_acceptance.sh
+        run: make shell

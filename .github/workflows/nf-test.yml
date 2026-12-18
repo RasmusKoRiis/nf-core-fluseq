@@ -5,6 +5,7 @@ permissions:
 on:
   push:
     branches:
+      - master
       - dev
       - infrastructure
   pull_request:
@@ -51,7 +52,4 @@ jobs:
           echo "${HOME}/.local/share/nf-test" >> "${GITHUB_PATH}"
 
       - name: Run nf-test component suites
-        run: >-
-          nf-test test
-          tests/modules/local/surveillance_summary.nf.test
-          modules/local/cat_fastq/tests/main.nf.test
+        run: make nf-test
