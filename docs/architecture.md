@@ -35,10 +35,3 @@ Keep those implementations separate. Only the schema adapter is shared byte for 
 ## Failure handling
 
 The [base configuration](../conf/base.config) allows ignored task failures. The schema export has a separate termination rule. Check the trace and expected files before accepting results. See [troubleshooting](troubleshooting.md).
-
-## Standalone utilities
-
-`bin/report_TESSY_calculation.py` has no tracked caller in this repository or
-the reviewed `ngs_scripts/fluseq` checkout. Its path is preserved for possible
-external callers pending a usage review. Keep it separate from the main report
-publication and CSV migration work.

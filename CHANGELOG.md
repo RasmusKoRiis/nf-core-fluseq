@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Removed the unused standalone `bin/report_TESSY_calculation.py` script. The pipeline's QC reports and existing TESSY columns in the master CSV are unchanged.
 - Three unused template screenshots and references to the upstream community project in the issue and pull request templates.
 
 ## Infrastructure - 2026-09-11
