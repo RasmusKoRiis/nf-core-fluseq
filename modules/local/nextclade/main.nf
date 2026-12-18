@@ -186,7 +186,7 @@ process NEXTCLADE {
                 "\$nextclade_csv" \
                 ${meta.id} \
                 "\$segment" \
-                NC
+                NC ${params.file == "human-fastq" ? "--preserve-missing-mixed" : ""}
         fi
     done
 

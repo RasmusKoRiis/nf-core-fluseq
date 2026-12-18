@@ -9,9 +9,9 @@ tools:
       description: Standard-library CSV parsing and self-contained HTML rendering.
       homepage: https://www.python.org/
 input:
-  - report_csv:
+  - report_inputs:
       type: file
-      description: Final per-sample human FASTQ report from REPORTHUMAN.
+      description: Final human FASTQ CSV, optionally paired with its run-matched segment QC TSV.
   - report_script:
       type: file
       description: Python report_qc_html.py renderer.

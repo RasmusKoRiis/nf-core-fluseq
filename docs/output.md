@@ -14,7 +14,8 @@ Only stable, user-facing files are published from the Nextflow work directory. P
 | `subclade/`      | Seasonal subclade nomenclature results.                                                              |
 | `flumut/`        | FluMut markers, mutation, literature, and converted files.                                           |
 | `genin2/`        | GenIn2 results and the slim report used by avian reporting.                                          |
-| `surveillance/`  | Segment QC, reassortment, resistance, and sample-level surveillance summaries.                       |
+| `surveillance/`  | Surveillance summaries for full human FASTA, avian FASTA, and avian FASTQ runs.                      |
+| `barcode_qc/`    | Native V14 per-sample internal barcode counts in human FASTQ audit and filter modes.                  |
 | `fastqc/`        | Raw-read FastQC results for FASTQ modes.                                                             |
 | `multiqc/`       | MultiQC report and data for FASTQ modes.                                                             |
 | `pipeline_info/` | Execution metadata, software versions, parameters, and reference checksums.                          |
@@ -27,7 +28,7 @@ The final report combines sample identity, subtype, segment coverage, IRMA stati
 
 For the full avian FASTA report, see the dedicated [avian FASTA report column dictionary](avian_fasta_report_columns.md), which documents every field in the example operational report and its calculation.
 
-Human FASTQ runs also publish `reporthuman/<runid>_qc.html` and
+Human FASTQ runs publish `reporthuman/<runid>_segment_qc.tsv` with the per-segment review evidence. They also publish `reporthuman/<runid>_qc.html` and
 `reporthuman/<runid>_qc.json` automatically. These provide an offline run QC
 assessment, searchable sample review, segment coverage/read-count summaries,
 and an overview of reported subtypes and characterisation. See the
@@ -41,9 +42,9 @@ With `--file human-fasta --drug_resistance_only`, `report/<runid>_drug_resistanc
 - `subtyping/` contains HA/NA BLAST hit tables, subtype calls, status records, and diagnostic error text when classification is incomplete.
 - `genotyping/` and `reassortment/` contain per-sample CSV/TSV classifications and the segment-level evidence used by avian and full FASTA reporting.
 - `nextclade/` contains raw Nextclade CSV output, translated coding sequences, filtered mutation tables, summaries, and normalized amino-acid mutation CSV files.
-- `subclade/` contains seasonal nomenclature calls. These depend on the pinned rules and Nextclade results used for the run.
+- `subclade/` contains seasonal HA nomenclature calls and the closest candidate's evidence. The caller evaluates the HA sequence against the nomenclature rules downloaded for that run.
 - `flumut/` and `genin2/` contain tool-native annotations plus the converted or trimmed CSV files consumed by final reporting.
-- `surveillance/` contains `segment_qc.tsv`, `reassortment_summary.tsv`, `resistance_summary.tsv`, and `sample_summary.json`.
+- `surveillance/` contains `segment_qc.tsv`, `reassortment_summary.tsv`, `resistance_summary.tsv`, and `sample_summary.json`. In schema 2.0.0 the reassortment TSV uses `Reassortment_` for all analysis columns, including `Reassortment_Status`, `Reassortment_Reasons`, and `Reassortment_MP` for the matrix segment. The JSON groups these results under each sample’s `reassortment` key.
 - `fastqc/` and `multiqc/` contain raw-read QC reports for FASTQ modes. MultiQC summarizes technical evidence; it does not replace review of failed tasks or the final influenza report.
 
 Missing mode-specific directories can be expected when the corresponding analysis is not selected. A missing required final report is a failed acceptance condition.

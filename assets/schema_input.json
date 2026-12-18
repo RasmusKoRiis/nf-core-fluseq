@@ -8,6 +8,7 @@
         "type": "object",
         "properties": {
             "SequenceID": { "type": "string", "minLength": 1 },
+            "Pool": { "type": "string", "description": "Physical sequencing pool for human FASTQ relative-read QC." },
             "Barcode": { "type": "string", "minLength": 1 },
             "sample_id": { "type": "string", "minLength": 1 },
             "barcode": { "type": "string", "minLength": 1 },

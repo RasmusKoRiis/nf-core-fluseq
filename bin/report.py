@@ -12,15 +12,15 @@ def ensure_column(df: pd.DataFrame, column_name: str, fill="NA"):
         df[column_name] = fill
 
 
-def classify_res(df: pd.DataFrame, src_col: str, ok_code: str) -> pd.Series:
+def classify_res(df: pd.DataFrame, src_col: str, ok_code: str, match_code: str) -> pd.Series:
     """
     Vectorized resistance classification:
     - 'NA' -> 'NA'
     - contains 'No matching mutations' -> ok_code
-    - else -> 'Review'
+    - else -> match_code
     """
     s = df[src_col].fillna("NA").astype(str)
-    return np.where(s.eq("NA"), "NA", np.where(s.str.contains("No matching mutations", na=False), ok_code, "Review"))
+    return np.where(s.eq("NA"), "NA", np.where(s.str.contains("No matching mutations", na=False), ok_code, match_code))
 
 
 # ────────────────────────── I/O ─────────────────────────────
@@ -29,10 +29,11 @@ samplesheet = sys.argv[1]
 
 # Load sample sheet (TSV)
 samplesheet_df = pd.read_csv(samplesheet, sep="\t", dtype=str)
-samplesheet_df.rename(columns={"SequenceID": "Sample"}, inplace=True)
-# Drop Barcode if present
-if "Barcode" in samplesheet_df.columns:
-    samplesheet_df = samplesheet_df.drop(columns=["Barcode"])
+id_col = next(name for name in ("SequenceID", "sample_id", "sample", "Sample") if name in samplesheet_df)
+samplesheet_df.rename(columns={id_col: "Sample", "barcode": "Barcode", "pool": "Pool"}, inplace=True)
+samplesheet_df["Sample"] = (samplesheet_df["Sample"].str.strip().str.replace(r"\s+", "_", regex=True)
+                            .str.replace("!", "-", regex=False))
+samplesheet_df = samplesheet_df.drop_duplicates()
 
 # Collect all CSVs in CWD (data reports)
 csv_files = glob.glob("*.csv")
@@ -174,38 +175,38 @@ for src in ["M2 inhibtion mutations", "NA inhibtion mutations", "PA inhibtion mu
     merged_data[src] = merged_data[src].fillna("NA").astype(str)
 
 # DR_Res_* columns
-merged_data["DR_Res_Adamantine"] = classify_res(merged_data, "M2 inhibtion mutations", "AANI")
-merged_data["DR_Res_Oseltamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI")
-merged_data["DR_Res_Zanamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI")
-merged_data["DR_Res_Peramivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI")
-merged_data["DR_Res_Laninamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI")
-merged_data["DR_Res_Baloxavir"] = classify_res(merged_data, "PA inhibtion mutations", "AANS")
+merged_data["DR_Res_Adamantine"] = classify_res(merged_data, "M2 inhibtion mutations", "AANI", "AAHRI")
+merged_data["DR_Res_Oseltamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI", "AARI")
+merged_data["DR_Res_Zanamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI", "AARI")
+merged_data["DR_Res_Peramivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI", "AARI")
+merged_data["DR_Res_Laninamivir"] = classify_res(merged_data, "NA inhibtion mutations", "AANI", "AARI")
+merged_data["DR_Res_Baloxavir"] = classify_res(merged_data, "PA inhibtion mutations", "AANS", "AARS")
 
 # DR_M2_Mut
 merged_data["DR_M2_Mut"] = np.where(
     merged_data["M2 inhibtion mutations"].eq("NA"),
     "NA",
-    np.where(merged_data["DR_Res_Adamantine"].eq("Review"), merged_data["M2 inhibtion mutations"], "No Mutations"),
+    np.where(merged_data["DR_Res_Adamantine"].eq("AAHRI"), merged_data["M2 inhibtion mutations"], "No Mutations"),
 )
 
 # DR_PA_Mut
 merged_data["DR_PA_Mut"] = np.where(
     merged_data["PA inhibtion mutations"].eq("NA"),
     "NA",
-    np.where(merged_data["DR_Res_Baloxavir"].eq("Review"), merged_data["PA inhibtion mutations"], "No Mutations"),
+    np.where(merged_data["DR_Res_Baloxavir"].eq("AARS"), merged_data["PA inhibtion mutations"], "No Mutations"),
 )
 
-# DR_NA_Mut (any NA drug flagged Review → include mutation list)
-any_review_na = (
-    merged_data["DR_Res_Oseltamivir"].eq("Review")
-    | merged_data["DR_Res_Zanamivir"].eq("Review")
-    | merged_data["DR_Res_Peramivir"].eq("Review")
-    | merged_data["DR_Res_Laninamivir"].eq("Review")
+# DR_NA_Mut (any NA drug coded AARI → include mutation list)
+any_match_na = (
+    merged_data["DR_Res_Oseltamivir"].eq("AARI")
+    | merged_data["DR_Res_Zanamivir"].eq("AARI")
+    | merged_data["DR_Res_Peramivir"].eq("AARI")
+    | merged_data["DR_Res_Laninamivir"].eq("AARI")
 )
 merged_data["DR_NA_Mut"] = np.where(
     merged_data["NA inhibtion mutations"].eq("NA"),
     "NA",
-    np.where(any_review_na, merged_data["NA inhibtion mutations"], "No Mutations"),
+    np.where(any_match_na, merged_data["NA inhibtion mutations"], "No Mutations"),
 )
 
 # ────────────────────────── SUBTYPE column ─────────────────
@@ -228,19 +229,13 @@ if mammalian_cols:
     merged_data = merged_data.drop(columns=mammalian_cols)
 
 # ────────────────────────── Column order & new samples ─────
-# Put Sample + Sekvens_Resultat first, rest after (alphabetical stable order)
+# Laboratory metadata belongs to the matching sample, including samples with analysis results.
 front = ["Sample", "Sekvens_Resultat"]
-others = [c for c in merged_data.columns if c not in front]
-merged_data = merged_data[front + sorted(others)]
+metadata = samplesheet_df.set_index("Sample", verify_integrity=True)
+merged_data = merged_data.set_index("Sample", verify_integrity=True)
+sample_order = merged_data.index.union(metadata.index, sort=False)
+merged_data = merged_data.combine_first(metadata).reindex(sample_order).reset_index()
 
-# Add samples present in samplesheet but not yet in merged_data
-new_samples = samplesheet_df[~samplesheet_df["Sample"].isin(merged_data["Sample"])]
-merged_data = pd.concat([merged_data, new_samples], ignore_index=True)
-
-# Ensure all columns from both frames are present and ordered: keep current order + any extras from new_samples
-extra_cols = [c for c in new_samples.columns if c not in merged_data.columns]
-for c in extra_cols:
-    merged_data[c] = "NA"
 # Reindex to front + sorted others again to keep consistent layout
 others = [c for c in merged_data.columns if c not in front]
 merged_data = merged_data[front + sorted(others)]

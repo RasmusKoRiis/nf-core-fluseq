@@ -21,14 +21,13 @@ field mappings. Unsupported parsing/default rules fail explicitly.
 | Existing master | `Key` identifies one row |
 | LabWare metadata | `RekvNr` becomes master `Key`, as specified by `LABWAREDIRECT.xml` |
 | FASTQ report | `Sample` becomes `NGS_LW_ID`; join this to metadata or existing master `NGS_LW_ID` to obtain `Key`; unmatched samples use `Sample` as a provisional `Key` |
-| FASTA report | `OriginalName` becomes master `Key`; `SampleID` is retained as an extra field |
+| FASTA report | Match `OriginalName` exactly to `NGS_LW_ID` to find the master `Key`. Otherwise use `OriginalName` as the key. Retain `SampleID` as an extra field. |
 
 No identifier is converted to a number, split, or approximately matched. Leading
 zeros remain intact. Samples without matching metadata are still included, with
 their report values and blank metadata-only fields for new rows. Previously
 stored metadata on existing rows is preserved. The summary counts samples with
-no matching metadata row as `without_metadata`. A FASTA record supplies its key
-through `OriginalName`. An unmatched FASTQ record uses `Sample` as both its
+no matching metadata row as `without_metadata`. An unmatched FASTQ record uses `Sample` as both its
 provisional `Key` and `NGS_LW_ID`, with an additional `Master_Key_Source=Sample`
 field recording this choice. When metadata becomes available for that sequencing
 ID in a later report merge, the same row is updated to its `RekvNr` key and

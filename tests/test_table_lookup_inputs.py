@@ -52,6 +52,32 @@ def test_lookup_scripts_accept_header_only_mutation_tables(tmp_path, script_name
     ]
 
 
+@pytest.mark.parametrize(
+    ("workbook_entries", "sample_calls", "expected"),
+    [
+        (["Q313K;I427T"], "Q313K", {"No matching mutations found"}),
+        (["Q313K;I427T"], "I427T", {"No matching mutations found"}),
+        (["Q313K;I427T"], "I427T;Q313K;A1G", {"Q313K", "I427T"}),
+        (["Q313K;I427T", "Q313K"], "Q313K", {"Q313K"}),
+    ],
+)
+def test_dr_lookup_requires_all_mutations_in_a_row(tmp_path, workbook_entries, sample_calls, expected):
+    workbook = tmp_path / "lookup.xlsx"
+    pd.DataFrame({"segment": "NA1", "subtype": "test", "mutation": workbook_entries}).to_excel(workbook, index=False)
+    mutations = tmp_path / "mutations.csv"
+    mutations.write_text(f"Sample,mutations\nsample,{sample_calls}\n", encoding="utf-8")
+    output = tmp_path / "lookup.csv"
+
+    subprocess.run(
+        [sys.executable, ROOT / "bin/table_lookup.py", mutations, output, workbook, "NA", "test", "sample", "inhibtion"],
+        check=True,
+    )
+
+    with output.open(encoding="utf-8", newline="") as handle:
+        row, = csv.DictReader(handle)
+    assert set(row["NA inhibtion mutations"].split(";")) == expected
+
+
 @pytest.mark.skipif(NEXTFLOW is None, reason="Nextflow is not installed")
 def test_lookup_modules_parse_segments_after_underscore_sample_ids(tmp_path):
     sample = "sample_with_underscores"

@@ -13,7 +13,7 @@ a row:
 
 | Token         | Allowed values                                                 | Examples                                                          |
 | ------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `<SEGMENT>`   | `HA`, `NA`, `M`/`MP`, `NP`, `NS`, `PA`, `PB1`, `PB2`           | `Coverage-<SEGMENT>`, `DEPTH_<SEGMENT>`, reassortment `<SEGMENT>` |
+| `<SEGMENT>`   | `HA`, `NA`, `M`/`MP`, `NP`, `NS`, `PA`, `PB1`, `PB2`           | `Coverage-<SEGMENT>`, `DEPTH_<SEGMENT>`, `Reassortment_<SEGMENT>` |
 | `<PROTEIN>`   | `HA1`, `HA2`, `M1`, `M2`, `NA`, `NP`, `NS`, `PA`, `PB1`, `PB2` | `aaDeletions <PROTEIN>`, `Nextclade QC <PROTEIN>`                 |
 | `<REFERENCE>` | `human`, `human_vaccine`, `inhibition_human`                   | `<PROTEIN> Differences <REFERENCE>`                               |
 
@@ -33,11 +33,11 @@ must not be interpreted as a new algorithm without a corresponding source row.
 | `Coverage-<SEGMENT>`                                                                                     | Percent of selected denominator containing a non-`N` consensus character                                   | IRMA amended consensus and `coverage_finder.py`                       | Segment detection is applied to sequence text rather than its header; denominator normally falls back to observed sequence length |
 | `IRMA_<STAT>`; `DEPTH_<SEGMENT>`                                                                         | IRMA read-flow counts, alternate-match noise ratio, and stage-4 segment read counts                        | IRMA `READ_COUNTS.txt` and `sequence_quality.py`                      | `DEPTH_<SEGMENT>` is not mean per-base depth; absent IRMA records become zero                                                     |
 | `clade`; `clade NA`; `legacy-clade`; `subclade`; `glycosylation`; `HA_glycosylation_{1,2,3}`             | Nextclade clade and motif annotations                                                                      | Nextclade dataset-specific analysis                                   | Meaning changes with dataset and revision                                                                                         |
-| `Nextclade QC <PROTEIN>`; `Nextclade Mixed Sites <PROTEIN>`                                              | Segment/protein QC status and mixed-site count                                                             | Nextclade `qc.overallStatus` and `qc.mixedSites.totalMixedSites`      | HA and M values are copied into both protein columns, so downstream mixed-site sums double them                                   |
+| `Nextclade QC <PROTEIN>`; `Nextclade Mixed Sites <PROTEIN>`                                              | Segment/protein QC status and mixed-site count                                                             | Nextclade `qc.overallStatus` and `qc.mixedSites.totalMixedSites`      | HA and M values are copied into both protein columns. Human FASTQ QC uses one count per segment                                   |
 | `aaDeletions <PROTEIN>`; `aaInsertions <PROTEIN>`; `frameShifts <PROTEIN>`                               | Reference-relative amino-acid indels and coding-frame disruptions                                          | Nextclade alignment, translation, and mutation calling                | Calls depend on consensus quality, reference coordinates, and alignment                                                           |
 | `<PROTEIN> Differences <REFERENCE>`; `NS1 Differences human`; `SigPep Differences human`                 | Amino-acid substitutions relative to a named reference family                                              | Nextclade translations followed by `mutation_finder.py`               | These are reference differences, not necessarily important or causal mutations                                                    |
-| `M2 inhibtion mutations`; `NA inhibtion mutations`; `PA inhibtion mutations`; `DR_Res_*`; `DR_*_Mut`     | Lookup matches, drug review codes, and mutation detail                                                     | Local Excel lookup table, `table_lookup.py`, and `report.py`          | Genotypic lookup is not a phenotypic susceptibility test; historical `inhibtion` spelling is retained                             |
-| `<SEGMENT>` reassortment fields; `Reassortment`; `Conclusion`; `Origins`; `Subtypes`; `ReferenceStrains` | Best annotated reference/identity per segment and an overall screening interpretation                      | BLASTN, accession metadata, and `detect_reassortment.py`              | Similarity-based screen, not a phylogenetic reassortment analysis                                                                 |
+| `M2 inhibtion mutations`; `NA inhibtion mutations`; `PA inhibtion mutations`; `DR_Res_*`; `DR_*_Mut`     | Lookup matches, drug reporting codes, and mutation detail                                                     | Local Excel lookup table, `table_lookup.py`, and `report.py`          | Genotypic lookup is not a phenotypic susceptibility test; historical `inhibtion` spelling is retained                             |
+| `Reassortment_<SEGMENT>`, `Reassortment_Status`, `Reassortment_Reasons`, and reference summaries | Best annotated reference/identity per segment and an overall screening interpretation                      | BLASTN, accession metadata, and `detect_reassortment.py`              | Similarity-based screen, not a phylogenetic reassortment analysis                                                                 |
 | `Subclade_Nomenclature_<ATTRIBUTE>`                                                                      | Seasonal HA clade/subclade rule match, evidence, closest match, and source                                 | Local rule caller and influenza-clade-nomenclature YAML definitions   | Rules are downloaded from unpinned `main` branches                                                                                |
 | `Characterisation_<ATTRIBUTE>`                                                                           | Guideline-based reference-virus category, closest guideline reference, and additional amino-acid mutations | Seasonal subclade call and local NH 2025/2026 characterisation tables | Genetic classification only; incomplete subclade calls are provisional                                                            |
 | `NGS_QC_Sum`; `GISAID_Comment`                                                                           | Compact review flags and submission suggestion                                                             | `report_QC_calculation.py`                                            | Hard-coded review thresholds do not replace manual QC or submission validation                                                    |
@@ -152,8 +152,7 @@ The report transformer reads these native Nextclade fields:
 HA and M annotations are split into protein-specific columns (`HA1`/`HA2` and
 `M1`/`M2`). The converter copies the same segment-level QC status, mixed-site
 count, frameshift, insertion, and deletion value into both protein columns.
-Consequently, final QC sums the HA and M mixed-site count twice: two mixed sites
-in HA or M become a sum of four and pass the `MS > 3` trigger.
+Human FASTQ QC counts those copies once. Legacy and FASTA QC sum the protein fields.
 `HA_glycosylation_1` through `_3` are storage chunks of at most 22
 comma-separated glycosylation entries each; they are not three biological
 classes. Missing calls are rendered as strings such as `No frameShifts` or
@@ -186,7 +185,7 @@ mismatch defaults are not set explicitly, results can vary with the installed
 Biopython version. A difference only means “different from this reference”; it
 does not establish antigenic, clinical, or resistance significance.
 
-### Resistance lookup and derived review codes
+### Resistance lookup and derived reporting codes
 
 `table_lookup.py` filters the configured Excel database by subtype and protein
 (`M2`, `NA1`, or `PA`). It compares each sample substitution with database
@@ -199,16 +198,16 @@ ignored. Matches become `{M2,NA,PA} inhibtion mutations`; otherwise the value is
 
 | Source | Drug fields                                                                        | No database match | At least one match |
 | ------ | ---------------------------------------------------------------------------------- | ----------------- | ------------------ |
-| M2     | `DR_Res_Adamantine`                                                                | `AANI`            | `Review`           |
-| NA     | `DR_Res_Oseltamivir`, `DR_Res_Zanamivir`, `DR_Res_Peramivir`, `DR_Res_Laninamivir` | `AANI`            | `Review`           |
-| PA     | `DR_Res_Baloxavir`                                                                 | `AANS`            | `Review`           |
+| M2     | `DR_Res_Adamantine`                                                                | `AANI`            | `AAHRI`           |
+| NA     | `DR_Res_Oseltamivir`, `DR_Res_Zanamivir`, `DR_Res_Peramivir`, `DR_Res_Laninamivir` | `AANI`            | `AARI`           |
+| PA     | `DR_Res_Baloxavir`                                                                 | `AANS`            | `AARS`           |
 
 If the lookup source is absent, the classification is `NA`. `DR_M2_Mut`,
-`DR_NA_Mut`, and `DR_PA_Mut` contain the matched mutation text when review is
-required, `No Mutations` when no lookup match was found, and `NA` when the
+`DR_NA_Mut`, and `DR_PA_Mut` contain the matched mutation text when a lookup match is
+found, `No Mutations` when no lookup match was found, and `NA` when the
 source is absent.
 
-These are workflow review codes, not susceptible/resistant phenotypes. The NA
+These are workflow reporting codes, not susceptible/resistant phenotypes. The NA
 classification applies the same mutation list to four drugs and does not model
 mutation-specific evidence strength, mixtures, background effects, or assay
 results. Reproducibility requires archiving the exact Excel lookup database.
@@ -239,7 +238,7 @@ There is **no additional minimum alignment length or query-coverage threshold**.
 Identity is measured over the selected local alignment, not over the entire
 segment. Multiple alignments are not combined into a whole-segment identity.
 
-- `{segment}` contains `ORIGIN|SUBTYPE|STRAIN(M:99.9%/N:20.0%)` for an accepted
+- `Reassortment_<SEGMENT>` contains `ORIGIN|SUBTYPE|STRAIN(M:99.9%/N:20.0%)` for an accepted
   hit, `TooLow(M:79.0%/N:20.0%):ORIGIN|SUBTYPE|STRAIN` below the threshold, or
   `Missing` when no hit is available. Missing reference annotations appear as
   `UNKNOWN`.
@@ -249,24 +248,22 @@ segment. Multiple alignments are not combined into a whole-segment identity.
   FASTA headers and whitespace are excluded; other sequence symbols remain in
   the denominator but are not counted as N. N content is displayed for accepted
   and low-identity hits and has no separate acceptance threshold.
-- `Reassortment` remains a compact compatibility field: `No` for one complete
-  reference profile, `Yes` for multiple complete profiles, and `Unknown` for
-  missing, low-identity, or unannotated calls.
-- `Conclusion` is `CONSISTENT` only when all eight expected segments (`PB2`,
-  `PB1`, `PA`, `HA`, `NP`, `NA`, `MP`, `NS`) have accepted, fully annotated
-  `HUMAN-SEASONAL` matches of the **same subtype or B lineage**. Different
-  reference strains within that subtype are allowed. Every other result begins
-  with `ALERT`, including missing segments, low identity, unknown metadata,
-  origins not confirmed seasonal human, or mixed subtypes. The text lists the
-  reasons. This replaces the former `FLAG`, `REVIEW`, and `INCONCLUSIVE`
-  conclusion categories. A same-subtype seasonal result can therefore have
-  `Conclusion=CONSISTENT ...` and `Reassortment=Yes` when multiple reference
-  strains were selected; the latter retains its profile-based meaning.
-  Lists within the conclusion use semicolons, for example
-  `ALERT - missing segments: PB2;PB1;PA;HA;NP;NA;MP;NS`, so list separators
-  do not conflict with the report's comma-separated columns.
-- `Origins`, `Subtypes`, and `ReferenceStrains` list the distinct accepted
-  values in compact semicolon-separated form.
+- `Reassortment_Status` is the seasonal-human similarity screen's overall result.
+  - `CONSISTENT` means all eight segments have accepted, fully annotated seasonal-human
+    reference hits of the same subtype or B lineage. Different strains within that group are allowed.
+  - `INCOMPLETE` means more evidence is needed. A missing segment, a hit below the
+    identity threshold, or an incomplete reference annotation qualifies.
+  - `ALERT` means accepted hits show a reference origin outside the seasonal-human
+    category, mixed known origins, or discordant known subtypes. This takes precedence
+    when other segments are missing or low quality.
+- `Reassortment_Reasons` lists the specific findings and evidence gaps in a single
+  cell. A consistent screen has no reasons. Merged reports may render the empty cell as `NA`.
+- `Reassortment_Origins`, `Reassortment_Subtypes`, and `Reassortment_ReferenceStrains`
+  list distinct known values from the accepted hits.
+- The same names appear in the per-sample and combined reports. The master merge
+  imports new columns by name and retains historical columns already present in a master.
+  Older run CSVs used bare segment names, a profile-based `Reassortment` flag and a
+  free-text `Conclusion`. The older flag had different semantics.
 
 For example,
 `HUMAN-SEASONAL|H3N2|A/Singapore/GP20238/2024(M:99.9%/N:20.0%)` means that the
@@ -295,19 +292,28 @@ reference (match +2, mismatch −1, gap −5), translates profile features, and
 compares observed nucleotide and amino-acid states with hierarchical defining
 mutation rules.
 
-| Suffix after `Subclade_Nomenclature_`                                                         | Meaning                                                                          |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `Profile`; `Source`                                                                           | Selected virus profile and rule repository                                       |
-| `Clade`; `Clade_Long`; `Subclade`; `Lineage_Path`                                             | Assigned labels and parent path                                                  |
-| `Key_Mutations`; `Lineage_Additive_Mutations`; `Lineage_Key_Mutations`; `Clade_Key_Mutations` | Observed rule-defining mutations at different hierarchy levels                   |
-| `Closest_Subclade`; `Closest_Subclade_Missing_Mutations`; `Unique_Mutations`                  | Best incomplete match, missing defining states, and observed non-lineage changes |
-| `Subclade_Match_Fraction`; `Clade_Match_Fraction`                                             | Matched rules divided by evaluated rules, rounded to three decimals              |
+| Suffix after `Subclade_Nomenclature_`                                                       | Meaning                                                                                                     |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Profile`; `Source`                                                                         | Selected virus profile and rule repository                                                                  |
+| `Clade`; `Clade_Long`; `Subclade`; `Lineage_Path`                                           | Assigned labels and parent path                                                                             |
+| `Key_Mutations`; `Lineage_Key_Mutations`; `Clade_Key_Mutations`                             | Rules matched directly for the assigned subclade, across its lineage, and for its linked clade              |
+| `Lineage_Additive_Mutations`                                                                | Expected rules for the assigned lineage, grouped by the ancestor contributing each state                    |
+| `Subclade_Match_Fraction`; `Subclade_Missing_Mutations`                                     | Fraction of the assigned lineage's rules matched and the expected states that failed                        |
+| `Closest_Subclade`; `Closest_Subclade_Match_Fraction`; `Closest_Subclade_Missing_Mutations` | Candidate with the most matched rules, its own fraction, and its own missing states                         |
+| `Clade_Match_Fraction`; `Unique_Mutations`                                                  | Fraction of linked clade rules matched, and observed changes outside the assigned lineage's expected states |
 
-Candidates are ranked by matched-rule count, match fraction, hierarchy depth,
-rule-set size, and name. Although the internal caller marks a non-exact result
-as unassigned, the report currently writes the best candidate into both
-`Subclade` and `Closest_Subclade`; missing defining mutations and the match
-fraction must therefore be checked before treating the label as an exact call.
+The primary `Subclade` has the highest fraction of matching lineage rules.
+Ties favour the larger matched-rule count. `Closest_Subclade` uses the
+matched-rule count first and the fraction second. Remaining ties favour greater
+lineage depth, larger rule sets, then descending label order. The caller ranks
+using unrounded fractions and writes three decimal places. If every candidate is
+partial, the highest-fraction call is provisional. If no rule matches, the call
+is `Unassigned` and both subclade fractions are `NA`.
+
+For example, K matching 43/43 and K.3 matching 44/46 gives a primary call of K
+(`1.000`) and a closest candidate of K.3 (`0.957`). Only the closest-candidate
+missing-mutations field lists the two failed K.3 rules. Earlier reports used
+the count-ranked candidate for both labels and had a single subclade fraction.
 These genetic labels facilitate surveillance and do not necessarily
 represent distinct phenotypes. Because the workflow downloads the current
 `main` branch, rule revisions can change results unless the downloaded rules
@@ -336,8 +342,9 @@ from that ancestor as `Characterisation_Guideline_Extra_Mutations`.
 | `Characterisation_Subclade_Match_Fraction`; `Characterisation_Missing_Subclade_Mutations`     | Evidence copied from the seasonal subclade call                                                                                                  |
 | `Characterisation_Guideline_Source`                                                           | Characterisation CSV filename used for the result                                                                                                |
 
-When defining mutations are missing or the subclade match fraction is below
-one, the result is prefixed with `Provisional:` and must be reviewed. The
+When the primary call has missing rules or its fraction is below one, its
+reference-virus result is prefixed with `Provisional:`. The characterisation
+and QC status use the primary call's evidence. The
 current B/Yamagata table contains no reporting-category rows, so the analysis
 does not invent a primary reference-virus category; it can report the closest
 non-reporting reference only when a Yamagata clade is available. These calls
@@ -352,8 +359,12 @@ order HA, NA, MP, NP, NS, PA, PB1, PB2:
 - `LC` (low coverage): coverage is absent, non-numeric, or below 80%;
 - `FS` (frame shift): any protein field for that segment has a non-missing value
   other than exactly `No frameShifts`;
-- `MS` (mixed sites): the sum of the segment's protein-specific Nextclade mixed
-  site counts is greater than 3.
+- `MS` in human FASTQ marks at least three mixed sites in HA/NA or four in other
+  segments. A missing count falls back to the exported FASTA. FASTA-mode reports
+  use the legacy protein-column sum greater than three.
+- `LR` in human FASTQ marks exported segments with at most 0.02% of the other
+  pool members' reads for that segment. See [run QC](run_qc_report.md#human-fastq-segment-review)
+  for denominators, missing evidence and the segment TSV.
 
 Issues are written as `segment:codes` and joined with `|`, for example
 `HA:MS|PB1:FS,LC`. `GISAID_Comment` is `Review` when `NGS_QC_Sum` is non-empty

@@ -18,15 +18,15 @@ process WRITE_ID_MAP {
         "${uid}\t${original}"
     }.join('\n')
     """
-    set -euo pipefail
-    printf 'SampleID\\tOriginalName\\n' > id_map.tsv
-    cat >> id_map.tsv <<'EOF'
-    ${lines}
-    EOF
+set -euo pipefail
+printf 'SampleID\\tOriginalName\\n' > id_map.tsv
+cat >> id_map.tsv <<'EOF'
+${lines}
+EOF
 
-    cat > versions.yml <<-END_VERSIONS
-    "${task.process}":
-        bash: 5.2.15
-    END_VERSIONS
-    """
+cat > versions.yml <<'END_VERSIONS'
+"${task.process}":
+    bash: 5.2.15
+END_VERSIONS
+"""
 }

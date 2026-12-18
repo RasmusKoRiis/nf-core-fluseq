@@ -1,2 +1,2 @@
-Sample,Reassortment,PB2,PB1,PA,HA,NP,NA,M,NS
-SAMPLE1,Detected,LineageA,LineageA,LineageB,LineageB,LineageA,LineageB,LineageA,LineageA
+Sample,Reassortment_Status,Reassortment_Reasons,Reassortment_PB2,Reassortment_PB1,Reassortment_PA,Reassortment_HA,Reassortment_NP,Reassortment_NA,Reassortment_MP,Reassortment_NS
+SAMPLE1,INCOMPLETE,missing segments: NS,LineageA,LineageA,LineageB,LineageB,LineageA,LineageB,LineageA,Missing

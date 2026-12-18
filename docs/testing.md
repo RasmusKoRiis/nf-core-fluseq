@@ -24,6 +24,8 @@ The Python suite also validates all local `meta.yml` files and their input/outpu
 
 The pipeline currently requires the v1 syntax parser when it is run with Nextflow 26.04 or newer.
 
+In the shared workspace, run `python3 ../pipeline-validation/validate.py quick fluseq --startup` from the checkout for a short human QC-report check, Nextflow startup and a saved evidence record. The sibling `pipeline-validation/README.md` describes the controlled panels for each full-report workflow mode. For human FASTQ panels, `--expected-fasta` compares the published segment sequences with a gold-standard FASTA. Supply `--expected` when you also want to check report fields.
+
 ## Private human FASTQ acceptance run
 
 This is an optional local acceptance procedure, not a prerequisite for contributing documentation or running the public component tests. FASTQ files contain sequencing reads; they do not supply the separate HA/NA references, protein reference sequences, mutation workbooks, and Nextclade datasets needed for a full analysis. Reference paths are needed only on the computer executing that analysis. They can stay in its private parameter file and do not need to be shared or committed.

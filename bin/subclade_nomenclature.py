@@ -110,6 +110,8 @@ OUTPUT_COLUMNS = [
     "Subclade_Nomenclature_Subclade_Match_Fraction",
     "Subclade_Nomenclature_Clade_Match_Fraction",
     "Subclade_Nomenclature_Source",
+    "Subclade_Nomenclature_Subclade_Missing_Mutations",
+    "Subclade_Nomenclature_Closest_Subclade_Match_Fraction",
 ]
 
 
@@ -611,33 +613,25 @@ def parent_depth(name, parents):
 
 
 def call_hierarchical(seq, definitions, parents, features, ref_to_query=None):
-    evaluations = {name: evaluate_rule_set(seq, rules, features, ref_to_query) for name, rules in definitions.items()}
-    lineage_evaluations = {
-        name: evaluate_rule_set(seq, lineage_rule_set(name, definitions, parents), features, ref_to_query)
-        for name in definitions
-    }
+    evaluations = {}
+    for name in definitions:
+        rules = lineage_rule_set(name, definitions, parents)
+        evidence = evaluate_rule_set(seq, rules, features, ref_to_query)
+        if evidence["matched"]:
+            evaluations[name] = evidence
 
-    if lineage_evaluations:
-        name = sorted(
-            lineage_evaluations,
-            key=lambda n: (
-                lineage_evaluations[n]["matched"],
-                lineage_evaluations[n]["fraction"],
-                parent_depth(n, parents),
-                len(lineage_rule_set(n, definitions, parents)),
-                n,
-            ),
-            reverse=True,
-        )[0]
-        evaluations[name]["candidate"] = name
-        evaluations[name]["lineage_evaluation"] = lineage_evaluations[name]
-        return (
-            (name if lineage_evaluations[name]["exact"] else "Unassigned"),
-            evaluations[name],
-            lineage_evaluations[name]["exact"],
-        )
+    if not evaluations:
+        return "", "", evaluations
 
-    return "Unassigned", {"fraction": 0.0, "matched_mutations": [], "candidate": ""}, False
+    # The primary call favours completeness. The closest candidate preserves
+    # the historical ranking by the number of matching lineage rules.
+    def rank(name, first, second):
+        evidence = evaluations[name]
+        return evidence[first], evidence[second], parent_depth(name, parents), evidence["total"], name
+
+    primary = max(evaluations, key=lambda name: rank(name, "fraction", "matched"))
+    closest = max(evaluations, key=lambda name: rank(name, "matched", "fraction"))
+    return primary, closest, evaluations
 
 
 def linked_clade_for_subclade(subclade, parents, clade_links):
@@ -683,31 +677,26 @@ def call_sample(sample_id, subtype, fasta_paths, rules_dir):
         sub_parents,
     )
 
-    subclade, sub_eval, sub_exact = call_hierarchical(seq, sub_defs, sub_parents, profile["features"], ref_to_query)
-    candidate_subclade = sub_eval.get("candidate", "")
-    lineage_target = subclade if subclade != "Unassigned" else candidate_subclade
-    lineage_path = " -> ".join(lineage_names(lineage_target, sub_parents)) if lineage_target else ""
-    lineage_additions = lineage_additive_mutations(lineage_target, sub_defs, sub_parents) if lineage_target else ""
-    lineage_eval = {"matched_mutations": [], "fraction": 0.0}
-    lineage_rules = []
-    if lineage_target:
-        lineage_rules = lineage_rule_set(lineage_target, sub_defs, sub_parents)
-        lineage_eval = evaluate_rule_set(seq, lineage_rules, profile["features"], ref_to_query)
+    subclade, closest, evaluations = call_hierarchical(seq, sub_defs, sub_parents, profile["features"], ref_to_query)
+    lineage_eval = evaluations.get(subclade, {})
+    closest_eval = evaluations.get(closest, {})
+    sub_eval = evaluate_rule_set(seq, sub_defs.get(subclade, []), profile["features"], ref_to_query)
+    lineage_path = " -> ".join(lineage_names(subclade, sub_parents))
+    lineage_additions = lineage_additive_mutations(subclade, sub_defs, sub_parents)
+    lineage_rules = lineage_rule_set(subclade, sub_defs, sub_parents)
     clade = "Unassigned"
     clade_long = "Unassigned"
     clade_eval = {"fraction": 0.0, "matched_mutations": []}
-    if lineage_target:
-        linked_clade = linked_clade_for_subclade(lineage_target, sub_parents, subclade_to_clade)
+    if subclade:
+        linked_clade = linked_clade_for_subclade(subclade, sub_parents, subclade_to_clade)
         if linked_clade:
             clade = linked_clade
             clade_long = clade_long_names.get(linked_clade, linked_clade)
             if linked_clade in clade_defs:
                 clade_eval = evaluate_rule_set(seq, clade_defs[linked_clade], profile["features"], ref_to_query)
-    subclade_mutations = ";".join(sub_eval.get("matched_mutations", [])) if lineage_target else ""
-    lineage_mutations = ";".join(lineage_eval.get("matched_mutations", [])) if lineage_target else ""
+    subclade_mutations = ";".join(sub_eval["matched_mutations"])
+    lineage_mutations = ";".join(lineage_eval.get("matched_mutations", []))
     clade_mutations = ";".join(clade_eval.get("matched_mutations", [])) if clade != "Unassigned" else ""
-    sub_eval_for_report = sub_eval.get("lineage_evaluation", lineage_eval) if lineage_target else sub_eval
-    missing = ";".join(missing_mutations(sub_eval_for_report)) if lineage_target and not sub_exact else ""
     lineage_keys = {mutation_key(rule) for rule in lineage_rules}
     unique_mutations = ";".join(
         format_mutation(rule)
@@ -720,16 +709,21 @@ def call_sample(sample_id, subtype, fasta_paths, rules_dir):
             "Subclade_Nomenclature_Profile": profile_name,
             "Subclade_Nomenclature_Clade": clade,
             "Subclade_Nomenclature_Clade_Long": clade_long,
-            "Subclade_Nomenclature_Subclade": lineage_target or "Unassigned",
+            "Subclade_Nomenclature_Subclade": subclade or "Unassigned",
             "Subclade_Nomenclature_Lineage_Path": lineage_path or "NA",
             "Subclade_Nomenclature_Key_Mutations": subclade_mutations or "NA",
             "Subclade_Nomenclature_Lineage_Additive_Mutations": lineage_additions or "NA",
             "Subclade_Nomenclature_Lineage_Key_Mutations": lineage_mutations or "NA",
             "Subclade_Nomenclature_Clade_Key_Mutations": clade_mutations or "NA",
-            "Subclade_Nomenclature_Closest_Subclade": candidate_subclade or "NA",
-            "Subclade_Nomenclature_Closest_Subclade_Missing_Mutations": missing or "NA",
+            "Subclade_Nomenclature_Closest_Subclade": closest or "NA",
+            "Subclade_Nomenclature_Closest_Subclade_Missing_Mutations": ";".join(missing_mutations(closest_eval))
+            or "NA",
+            "Subclade_Nomenclature_Subclade_Missing_Mutations": ";".join(missing_mutations(lineage_eval)) or "NA",
             "Subclade_Nomenclature_Unique_Mutations": unique_mutations or "NA",
-            "Subclade_Nomenclature_Subclade_Match_Fraction": f"{sub_eval_for_report.get('fraction', 0.0):.3f}",
+            "Subclade_Nomenclature_Subclade_Match_Fraction": f"{lineage_eval['fraction']:.3f}" if subclade else "NA",
+            "Subclade_Nomenclature_Closest_Subclade_Match_Fraction": (
+                f"{closest_eval['fraction']:.3f}" if closest else "NA"
+            ),
             "Subclade_Nomenclature_Clade_Match_Fraction": f"{clade_eval.get('fraction', 0.0):.3f}",
             "Subclade_Nomenclature_Source": profile["source"],
         }

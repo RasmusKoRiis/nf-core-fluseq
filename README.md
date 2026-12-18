@@ -57,7 +57,7 @@ nextclade_dataset: /references/nextclade_datasets
 
 ## Routine-wrapper compatibility
 
-The operational wrappers in `/home/rasmuskopperud.riis/Coding/flu-wrappers` remain supported. Their historical parameter names are translated to the canonical names with a deprecation warning, and all four report processes still publish CSV files to `<outdir>/reporthuman/`.
+The operational wrappers in `/home/rasmuskopperud.riis/Coding/archive/flu-wrappers` remain supported. Their historical parameter names are translated to the canonical names with a deprecation warning, and all four report processes still publish CSV files to `<outdir>/reporthuman/`.
 
 | Historical parameter      | Canonical parameter        |
 | ------------------------- | -------------------------- |

@@ -302,11 +302,9 @@ def sample_extra_mutations(value: str) -> List[str]:
     return unique_values(mutations)
 
 
-def incomplete_subclade_call(row: Dict[str, str]) -> bool:
-    missing = row.get("Subclade_Nomenclature_Closest_Subclade_Missing_Mutations", "")
+def incomplete_subclade_call(fraction: str, missing: str) -> bool:
     if not is_missing(missing):
         return True
-    fraction = row.get("Subclade_Nomenclature_Subclade_Match_Fraction", "")
     try:
         return float(fraction) < 1.0
     except (TypeError, ValueError):
@@ -343,7 +341,8 @@ def characterise_row(row: Dict[str, str], subtype: str, guidelines_dir: str) -> 
             "Characterisation_Subclade_Match_Fraction": row.get("Subclade_Nomenclature_Subclade_Match_Fraction", "NA")
             or "NA",
             "Characterisation_Missing_Subclade_Mutations": row.get(
-                "Subclade_Nomenclature_Closest_Subclade_Missing_Mutations", "NA"
+                "Subclade_Nomenclature_Subclade_Missing_Mutations",
+                row.get("Subclade_Nomenclature_Closest_Subclade_Missing_Mutations", "NA"),
             )
             or "NA",
             "Characterisation_Guideline_Source": os.path.basename(guideline_path),
@@ -361,7 +360,9 @@ def characterise_row(row: Dict[str, str], subtype: str, guidelines_dir: str) -> 
         output["Characterisation_Closest_Guideline_Reference"] = closest["reference_virus"]
         output["Characterisation_Closest_Guideline_Subclade"] = row_label(closest) or "NA"
 
-    if incomplete_subclade_call(row):
+    if incomplete_subclade_call(
+        output["Characterisation_Subclade_Match_Fraction"], output["Characterisation_Missing_Subclade_Mutations"]
+    ):
         status = "Review - incomplete subclade call"
     elif base:
         exact = matched is base and labels_equal(sample_subclade or sample_clade, row_label(base))

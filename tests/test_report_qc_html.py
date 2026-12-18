@@ -119,6 +119,25 @@ def test_provisional_and_unknown_subclades_remain_labelled():
     assert assess(Characterisation_Status="Review - incomplete subclade call")["subclade_status"] == "Provisional"
     assert assess(Subclade_Nomenclature_Subclade_Match_Fraction="NA")["subclade_status"] == "Match not assessed"
     assert assess(Subclade_Nomenclature_Subclade="NA")["subclade_status"] == "Unavailable"
+    assert (
+        assess(Subclade_Nomenclature_Closest_Subclade_Missing_Mutations="unmatched")["subclade_status"] == "Provisional"
+    )
+
+
+def test_html_displays_partial_candidate_alongside_exact_parent(tmp_path):
+    row = sample(
+        Subclade_Nomenclature_Subclade="K",
+        Subclade_Nomenclature_Subclade_Missing_Mutations="NA",
+        Subclade_Nomenclature_Closest_Subclade="K.3",
+        Subclade_Nomenclature_Closest_Subclade_Match_Fraction="0.957",
+        Subclade_Nomenclature_Closest_Subclade_Missing_Mutations="unmatched child rules",
+    )
+    report = qc.build_report(write_csv(tmp_path / "run.csv", [row]))
+    assert report["samples"][0]["subclade_status"] == "Exact rule match"
+    html = qc.render(report, TEMPLATE.read_text())
+    assert "<dt>Closest candidate</dt><dd>K.3</dd>" in html
+    assert "<dt>Closest candidate match fraction</dt><dd>0.957</dd>" in html
+    assert "<dt>Closest candidate missing mutations</dt><dd>unmatched child rules</dd>" in html
 
 
 def test_aliases_denominators_zero_and_missing_depth(tmp_path):
@@ -157,6 +176,74 @@ def test_html_escapes_all_csv_text_and_preserves_quoted_cells(tmp_path):
     assert report["samples"][0]["reassortment_conclusion"] == row["Conclusion"]
     assert report["source"]["sha256"] == qc.hashlib.sha256(path.read_bytes()).hexdigest()
     assert "<script src=" not in rendered and "<link " not in rendered
+
+
+def test_qc_displays_reassortment_status_and_reason(tmp_path):
+    row = sample(Reassortment_Status="INCOMPLETE", Reassortment_Reasons="missing segments: NS")
+    report = qc.build_report(write_csv(tmp_path / "run.csv", [row]))
+    rendered = qc.render(report, TEMPLATE.read_text())
+    assert "<dt>Reassortment screen (reported)</dt><dd>INCOMPLETE</dd>" in rendered
+    assert "<dt>Reassortment reasons</dt><dd>missing segments: NS</dd>" in rendered
+
+
+def test_segment_matrix_uses_reported_reference_groups_and_lr(tmp_path):
+    rows = [sample(
+        NGS_QC_Sum="HA:LC,LR|M:LR|NA:MS|PB2:LR-extra",
+        Reassortment_Status="ALERT",
+        Reassortment_HA="ORIGIN|A|Reference one(M:98.0%/N:1.0%)",
+        Reassortment_PB2="ORIGIN|A|Reference two(M:97.0%/N:2.0%)",
+        Reassortment_PB1="ORIGIN|B|Reference three(M:99.0%/N:0.0%)",
+        Reassortment_M="TooLow(M:80.0%/N:0.0%):ORIGIN|B|Near threshold",
+        Reassortment_NA="Missing", Reassortment_NP="UNKNOWN|B|Example",
+        Reassortment_PA="unexpected <markup>", Reassortment_NS="NA",
+    ), sample("SYNTHETIC-02", Reassortment_Status="CONSISTENT")]
+    path = write_csv(tmp_path / "run.csv", rows)
+    tsv = tmp_path / "run_segment_qc.tsv"
+    tsv.write_text("Sample\tSegment\tPool\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
+                   "SYNTHETIC-01\tHA\tpool01\t1\t5000\t0.02\tReview\n"
+                   "SYNTHETIC-01\tNA\tpool01\t0\t0\tNA\tNot assessed\n")
+    report = qc.build_report(path)
+    record = report["samples"][0]
+    assert record["lr_segments"] == ["HA", "MP"]
+    assert report["counts"]["lr_segments"] == 2 and report["counts"]["lr_samples"] == 1
+    assert report["counts"]["reassortment_status"] == {"ALERT": 1, "CONSISTENT": 1}
+    assert record["relative_reads"]["HA"]["percent"] == 0.02
+    assert record["relative_reads"]["NA"]["reads"] == 0 and record["relative_reads"]["NA"]["percent"] is None
+    assert report["segment_qc_source"]["sha256"] == qc.hashlib.sha256(tsv.read_bytes()).hexdigest()
+    hits = record["reassortment_segments"]
+    assert hits["HA"]["subtype"] == hits["PB2"]["subtype"] == "A"
+    assert hits["PB1"]["subtype"] == "B"
+    assert [hits[s]["state"] for s in ("MP", "NA", "NP", "PA", "NS")] == [
+        "Low identity", "No hit", "Partial annotation", "Reported text", "Unavailable"]
+    rendered = qc.render(report, TEMPLATE.read_text())
+    assert rendered.count('class="hit group-0"') == 2
+    assert rendered.count('class="hit group-1"') == 1
+    assert 'data-screen="ALERT" data-lr="1"' in rendered and 'data-screen="CONSISTENT" data-lr="0"' in rendered
+    assert "<dd>1 / 5,000</dd>" in rendered and "<dd>0.02%</dd>" in rendered
+    assert "unexpected &lt;markup&gt;" in rendered and "unexpected <markup>" not in rendered
+
+
+def test_legacy_and_standalone_reports(tmp_path):
+    path = write_csv(tmp_path / "legacy.csv", [sample(NGS_QC_Sum="NA:LR", Conclusion="Historical note", M="Missing")])
+    report = qc.build_report(path)
+    record = report["samples"][0]
+    assert record["lr_segments"] == ["NA"] and record["relative_reads"] == {}
+    assert record["reassortment_status"] == "" and record["reassortment_segments"]["MP"]["state"] == "No hit"
+    assert "Pool counts unavailable" in qc.render(report, TEMPLATE.read_text())
+    assert assess(HA="Unrelated metadata")["reassortment_segments"]["HA"]["state"] == "Unavailable"
+
+
+def test_segment_qc_evidence_must_match_the_sample_and_run(tmp_path):
+    path = write_csv(tmp_path / "run.csv", [sample()])
+    evidence = tmp_path / "other.tsv"
+    header = "RunID\tSample\tSegment\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
+    row = "SYNTHETIC_RUN\tSYNTHETIC-01\tHA\t1\t5000\t0.02\tReview\n"
+    evidence.write_text(header + row.replace("SYNTHETIC_RUN", "OTHER_RUN"))
+    with pytest.raises(ValueError, match="does not match"):
+        qc.build_report(path, evidence)
+    evidence.write_text(header + row + row)
+    with pytest.raises(ValueError, match="Duplicate segment"):
+        qc.build_report(path, evidence)
 
 
 def test_qc_filter_exposes_every_assessment(tmp_path):
@@ -224,8 +311,15 @@ def test_cli_outputs_are_reproducible_and_do_not_change_input(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("nextflow") is None, reason="Nextflow is not installed")
-def test_nextflow_module_execution_and_publish(tmp_path):
+@pytest.mark.parametrize("paired", [False, True])
+def test_nextflow_module_execution_and_publish(tmp_path, paired):
     path = write_csv(tmp_path / "synthetic.csv", [sample(), sample("SYNTHETIC-02", NGS_QC_Sum="PB1:LC")])
+    inputs = f"file('{path}')"
+    if paired:
+        evidence = tmp_path / "synthetic_segment_qc.tsv"
+        evidence.write_text("Sample\tSegment\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
+                            "SYNTHETIC-02\tPB1\t50\t200\t25\tWithin limit\n")
+        inputs = f"tuple({inputs}, file('{evidence}'))"
     config = tmp_path / "nextflow.config"
     config.write_text(
         f"params.outdir = '{tmp_path / 'published'}'\n"
@@ -239,7 +333,7 @@ def test_nextflow_module_execution_and_publish(tmp_path):
     workflow.write_text(
         f"include {{ REPORT_QC_HTML }} from '{ROOT / 'modules/local/report_qc_html/main'}'\n"
         "workflow {\n"
-        f"    REPORT_QC_HTML(Channel.value(file('{path}')), Channel.value(file('{SCRIPT}')), Channel.value(file('{TEMPLATE}')))\n"
+        f"    REPORT_QC_HTML(Channel.value({inputs}), Channel.value(file('{SCRIPT}')), Channel.value(file('{TEMPLATE}')))\n"
         "    REPORT_QC_HTML.out.html.view { report ->\n"
         "        assert report.name == 'synthetic_qc.html'\n"
         "        assert report.text.contains('SYNTHETIC-02')\n"
@@ -250,7 +344,7 @@ def test_nextflow_module_execution_and_publish(tmp_path):
         "        'JSON_QC_COMPLETED'\n"
         "    }\n"
         "    REPORT_QC_HTML.out.versions.view { versions ->\n"
-        "        assert versions.text.contains('report_qc_html: 1.0.0')\n"
+        f"        assert versions.text.contains('report_qc_html: {qc.VERSION}')\n"
         "        'VERSIONS_COMPLETED'\n"
         "    }\n"
         "}\n"
@@ -268,4 +362,6 @@ def test_nextflow_module_execution_and_publish(tmp_path):
         assert marker in result.stdout
     published = tmp_path / "published/reporthuman"
     assert sorted(p.name for p in published.iterdir()) == ["synthetic_qc.html", "synthetic_qc.json"]
-    assert json.loads((published / "synthetic_qc.json").read_text())["counts"]["samples"] == 2
+    report = json.loads((published / "synthetic_qc.json").read_text())
+    assert report["counts"]["samples"] == 2
+    assert bool(report["segment_qc_source"]) == paired
