@@ -20,17 +20,12 @@ def test_full_fasta_headers_survive_grouping_and_staging(tmp_path, workflow):
     # Shared first words reproduce truncation; the third name checks legacy input.
     samples = ["A/Larus test/001/2026", "A/Larus other/002/2026", "A/Synthetic/003/2026"]
     records = {
-        f"{sample}|{segment}": sequence
-        for sample in samples
-        for segment, sequence in [("HA", "ACGT"), ("NA", "TGCA")]
+        f"{sample}|{segment}": sequence for sample in samples for segment, sequence in [("HA", "ACGT"), ("NA", "TGCA")]
     }
     fasta = tmp_path / "input.fasta"
     fasta.write_text("".join(f">{header}\n{seq}\n" for header, seq in records.items()))
     expected = {
-        sample: sorted(
-            re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sample}|{segment}") + ".fasta"
-            for segment in ["HA", "NA"]
-        )
+        sample: sorted(re.sub(r"[^A-Za-z0-9._-]+", "_", f"{sample}|{segment}") + ".fasta" for segment in ["HA", "NA"])
         for sample in samples
     }
     (tmp_path / "expected.json").write_text(json.dumps(expected))
@@ -94,8 +89,19 @@ def test_full_fasta_headers_survive_grouping_and_staging(tmp_path, workflow):
         "conda.enabled = false\n"
     )
     result = subprocess.run(
-        [NEXTFLOW, "-C", "nextflow.config", "run", "main.nf", "-lib", str(ROOT / "lib"),
-         "--fasta", str(fasta), "-ansi-log", "false"],
+        [
+            NEXTFLOW,
+            "-C",
+            "nextflow.config",
+            "run",
+            "main.nf",
+            "-lib",
+            str(ROOT / "lib"),
+            "--fasta",
+            str(fasta),
+            "-ansi-log",
+            "false",
+        ],
         cwd=tmp_path,
         env={**os.environ, "NXF_OFFLINE": "true", "NXF_DISABLE_CHECK_LATEST": "true", "NXF_SYNTAX_PARSER": "v1"},
         capture_output=True,

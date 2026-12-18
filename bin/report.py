@@ -31,8 +31,9 @@ samplesheet = sys.argv[1]
 samplesheet_df = pd.read_csv(samplesheet, sep="\t", dtype=str)
 id_col = next(name for name in ("SequenceID", "sample_id", "sample", "Sample") if name in samplesheet_df)
 samplesheet_df.rename(columns={id_col: "Sample", "barcode": "Barcode", "pool": "Pool"}, inplace=True)
-samplesheet_df["Sample"] = (samplesheet_df["Sample"].str.strip().str.replace(r"\s+", "_", regex=True)
-                            .str.replace("!", "-", regex=False))
+samplesheet_df["Sample"] = (
+    samplesheet_df["Sample"].str.strip().str.replace(r"\s+", "_", regex=True).str.replace("!", "-", regex=False)
+)
 samplesheet_df = samplesheet_df.drop_duplicates()
 
 # Collect all CSVs in CWD (data reports)

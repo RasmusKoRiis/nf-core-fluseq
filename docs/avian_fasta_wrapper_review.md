@@ -17,18 +17,18 @@ checkout therefore do not establish what an operational run will execute.
 
 ## File-handling fixes
 
-| Problem | Updated behavior |
-| --- | --- |
-| Recursive upload selected everything under `$HOME/out_fluseq`, including unrelated runs and previous results. | Select only the current run directory. |
-| Report upload used both an initial remote directory and an additional relative change into that directory. | Use the initial remote directory once. |
-| Missing report CSVs could go unnoticed before moving results and requesting uploads. | Stop before any result move or upload when no report CSV matches exist. |
-| A timestamped archive destination could already exist. | Stop rather than move previous results into that existing destination. |
-| Local upload paths were unquoted. | Quote the local paths in upload commands. |
-| Help required a working Conda installation. | Handle help and argument validation before loading Conda. |
-| Long options were advertised but not parsed. | Accept short options, attached short values, `--option VALUE`, and `--option=VALUE`; reject unknown options and missing values. |
-| Existing temporary input was deleted before downloading. | Stop and preserve the existing directory, file, or symlink. |
-| Two copies of this wrapper could update shared files concurrently. | Hold an exclusive lock for the invocation; refuse a second copy. |
-| Validation mode could be mistaken for a dry run. | State in help and the execution log that report CSVs are uploaded. |
+| Problem                                                                                                       | Updated behavior                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Recursive upload selected everything under `$HOME/out_fluseq`, including unrelated runs and previous results. | Select only the current run directory.                                                                                          |
+| Report upload used both an initial remote directory and an additional relative change into that directory.    | Use the initial remote directory once.                                                                                          |
+| Missing report CSVs could go unnoticed before moving results and requesting uploads.                          | Stop before any result move or upload when no report CSV matches exist.                                                         |
+| A timestamped archive destination could already exist.                                                        | Stop rather than move previous results into that existing destination.                                                          |
+| Local upload paths were unquoted.                                                                             | Quote the local paths in upload commands.                                                                                       |
+| Help required a working Conda installation.                                                                   | Handle help and argument validation before loading Conda.                                                                       |
+| Long options were advertised but not parsed.                                                                  | Accept short options, attached short values, `--option VALUE`, and `--option=VALUE`; reject unknown options and missing values. |
+| Existing temporary input was deleted before downloading.                                                      | Stop and preserve the existing directory, file, or symlink.                                                                     |
+| Two copies of this wrapper could update shared files concurrently.                                            | Hold an exclusive lock for the invocation; refuse a second copy.                                                                |
+| Validation mode could be mistaken for a dry run.                                                              | State in help and the execution log that report CSVs are uploaded.                                                              |
 
 ## Operator notes
 

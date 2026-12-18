@@ -200,9 +200,7 @@ def human_segment_qc(df, fasta, output):
     complete_pools = pools.notna().groupby(runs).all()
     for (run_id, pool), members in df.groupby([runs, pools], sort=False, dropna=False):
         # Unknown membership or a reused barcode cannot give a reliable pool denominator.
-        usable_pool = complete_pools[run_id] and (
-            "Barcode" not in members or members["Barcode"].dropna().is_unique
-        )
+        usable_pool = complete_pools[run_id] and ("Barcode" not in members or members["Barcode"].dropna().is_unique)
         records = members.to_dict("records")
         reads = {}
         totals = {}
@@ -212,7 +210,9 @@ def human_segment_qc(df, fasta, output):
                 count = count_or_none(row.get(f"DEPTH_{seg}"))
                 if count is None and str(row.get("Internal_Barcode_Mode")) == "filter":
                     total_reads = count_or_none(row.get("Internal_Barcode_Total_Reads"))
-                    if total_reads is not None and total_reads == count_or_none(row.get("Internal_Barcode_Removed_Reads")):
+                    if total_reads is not None and total_reads == count_or_none(
+                        row.get("Internal_Barcode_Removed_Reads")
+                    ):
                         count = 0
                 values[row["Sample"]] = count
             reads[seg] = values
@@ -226,8 +226,9 @@ def human_segment_qc(df, fasta, output):
                 total = totals[seg]
                 others = total - count if total is not None else None
                 pct = 100 * count / others if others else None
-                mixed = max((n for col in MIXED_COLS[seg] if (n := count_or_none(row.get(col))) is not None),
-                            default=None)
+                mixed = max(
+                    (n for col in MIXED_COLS[seg] if (n := count_or_none(row.get(col))) is not None), default=None
+                )
                 source = "Nextclade"
                 if mixed is None:
                     mixed = counts.get((sample, seg))
@@ -247,11 +248,25 @@ def human_segment_qc(df, fasta, output):
                 flags = ",".join(sorted(issues))
                 if flags:
                     flagged.append(f"{seg}:{flags}")
-                evidence.append(dict(RunID=run_id, Pool=pool, Sample=sample, Barcode=row.get("Barcode"),
-                                     Segment=seg, Exported=exported, Segment_Reads=count, Other_Segment_Reads=others,
-                                     Relative_Reads_Pct=round(pct, 6) if pct is not None else None,
-                                     Relative_Reads_Status=read_status, Mixed_Sites=mixed, Mixed_Sites_Source=source,
-                                     Mixed_Sites_Review_At=trigger, Mixed_Sites_Status=mixed_status, Flags=flags))
+                evidence.append(
+                    dict(
+                        RunID=run_id,
+                        Pool=pool,
+                        Sample=sample,
+                        Barcode=row.get("Barcode"),
+                        Segment=seg,
+                        Exported=exported,
+                        Segment_Reads=count,
+                        Other_Segment_Reads=others,
+                        Relative_Reads_Pct=round(pct, 6) if pct is not None else None,
+                        Relative_Reads_Status=read_status,
+                        Mixed_Sites=mixed,
+                        Mixed_Sites_Source=source,
+                        Mixed_Sites_Review_At=trigger,
+                        Mixed_Sites_Status=mixed_status,
+                        Flags=flags,
+                    )
+                )
             summaries[sample] = "|".join(flagged)
     pd.DataFrame(evidence).to_csv(output, sep="\t", index=False, na_rep="NA")
     return df["Sample"].map(summaries)

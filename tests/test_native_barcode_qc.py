@@ -41,15 +41,25 @@ def test_screen_and_filter(tmp_path):
     report = tmp_path / "counts.csv"
     cmd = ["perl", SCANNER, "--kit", KIT, "--sample", "id,1", "--barcode", "barcode01", "--report", report]
     for mode in ("audit", "filter"):
-        subprocess.run(cmd + (["--filtered-fastq", filtered] if mode == "filter" else []),
-                       input=b"".join(reads.values()), check=True)
+        subprocess.run(
+            cmd + (["--filtered-fastq", filtered] if mode == "filter" else []),
+            input=b"".join(reads.values()),
+            check=True,
+        )
         with report.open() as f:
-            row, = csv.DictReader(f)
+            (row,) = csv.DictReader(f)
         assert row["Sample"] == "id,1"
         assert row["Internal_Barcode_Mode"] == mode
-        assert [row["Internal_Barcode_" + k] for k in
-                ("Total_Reads", "Eligible_Reads", "Exact_Core_Reads", "Different_Core_Reads", "Flank_Supported_Reads")
-                ] == ["6", "5", "4", "3", "2"]
+        assert [
+            row["Internal_Barcode_" + k]
+            for k in (
+                "Total_Reads",
+                "Eligible_Reads",
+                "Exact_Core_Reads",
+                "Different_Core_Reads",
+                "Flank_Supported_Reads",
+            )
+        ] == ["6", "5", "4", "3", "2"]
         assert row["Internal_Barcode_Removed_Reads"] == ("2" if mode == "filter" else "0")
     with gzip.open(filtered, "rb") as f:
         assert f.read() == b"".join(reads[k] for k in ("core_only", "assigned", "terminal", "short"))
@@ -63,18 +73,26 @@ def test_filter_process_reads_all_gzip_members(tmp_path):
     reads = barcode_inputs()
     raw = gzip.compress(fastq("joined", reads["forward"])) + gzip.compress(fastq("real", reads["short"]))
     (tmp_path / "input.gz").write_bytes(raw)
-    (tmp_path / "main.nf").write_text(f"""
+    (tmp_path / "main.nf").write_text(
+        f"""
 include {{ NATIVE_BARCODE_QC }} from '{ROOT}/modules/local/native_barcode_qc/main'
 workflow {{
     NATIVE_BARCODE_QC(Channel.of(tuple([id: 'sample_1', barcode: 'barcode01'], file('input.gz'))),
                      'filter', file('{KIT}'), file('{SCANNER}'))
     NATIVE_BARCODE_QC.out.reads.view {{ meta, reads -> assert meta.barcode == 'barcode01'; reads }}
 }}
-""")
-    (tmp_path / "nextflow.config").write_text("process.executor = 'local'\n"
-        f"process.publishDir = [path: '{tmp_path}/out', mode: 'copy']\n")
-    subprocess.run(["nextflow", "-C", "nextflow.config", "run", "main.nf", "-ansi-log", "false"], cwd=tmp_path,
-                   env={**os.environ, "NXF_OFFLINE": "true", "NXF_SYNTAX_PARSER": "v1"}, check=True, timeout=90)
+"""
+    )
+    (tmp_path / "nextflow.config").write_text(
+        "process.executor = 'local'\n" f"process.publishDir = [path: '{tmp_path}/out', mode: 'copy']\n"
+    )
+    subprocess.run(
+        ["nextflow", "-C", "nextflow.config", "run", "main.nf", "-ansi-log", "false"],
+        cwd=tmp_path,
+        env={**os.environ, "NXF_OFFLINE": "true", "NXF_SYNTAX_PARSER": "v1"},
+        check=True,
+        timeout=90,
+    )
     with gzip.open(tmp_path / "out/retained.fastq.gz", "rb") as f:
         assert f.read() == fastq("real", reads["short"])
     with (tmp_path / "out/sample_1_internal_barcode.csv").open() as f:
@@ -85,7 +103,8 @@ workflow {{
 def test_dorado_comparison_stages_demultiplexed_reads(tmp_path, source):
     # Exercise file layout and arguments without requiring a GPU or an ONT model.
     dorado = tmp_path / "dorado"
-    dorado.write_text("""#!/usr/bin/env python3
+    dorado.write_text(
+        """#!/usr/bin/env python3
 import pathlib, sys
 from pathlib import Path
 if sys.argv[1] == '--version':
@@ -102,11 +121,18 @@ else:
     (d/'SQK-NBD114-96_barcode01.fastq').write_text('@r\\nA\\n+\\nI\\n')
     (d/'unclassified.fastq').write_text('@u\\nC\\n+\\nI\\n')
     (d/'barcoding_summary.txt').write_text('summary')
-""")
+"""
+    )
     dorado.chmod(0o755)
     out = tmp_path / "new"
-    cmd = [shutil.which("python3"), ROOT / "scripts/demux_native_v14.py",
-           "--" + source, tmp_path / "input", "--output", out]
+    cmd = [
+        shutil.which("python3"),
+        ROOT / "scripts/demux_native_v14.py",
+        "--" + source,
+        tmp_path / "input",
+        "--output",
+        out,
+    ]
     if source == "pod5":
         cmd += ["--model", "example_model"]
     env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}

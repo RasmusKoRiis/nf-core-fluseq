@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: primer_check
+description: Create the primer-checker reports, status summary and provenance for one assay.
+keywords:
+  - primer_check
+  - reporting
+  - provenance
+tools:
+  - primer-checker:
+      description: Generates CSV and HTML reports with a machine-readable status and provenance record.
+      homepage: https://github.com/RasmusKoRiis/primer-checker
+input:
+  - - records:
+        type: list
+        description: Sample records for the report manifest.
+    - consensus:
+        type: file
+        description: Combined consensus FASTA file for the run.
+    - subtypes:
+        type: file
+        description: Optional subtype files referenced by the sample records.
+    - assay:
+        type: string
+        description: Assay label used in report filenames.
+  - pcr_database:
+      type: file
+      description: Optional PCR database file or directory.
+  - ngs_directory:
+      type: directory
+      description: Optional directory of NGS primer files.
+  - checker_source:
+      type: directory
+      description: Optional local copy of the report tool.
+  - settings:
+      type: map
+      description: Run identifier, virus label, scheme and offline settings.
+output:
+  csv:
+    - csv:
+        type: file
+        description: Tabular report for the assay.
+        pattern: "${assay}_primer_report.csv"
+  html:
+    - html:
+        type: file
+        description: HTML report for the assay.
+        pattern: "${assay}_primer_report.html"
+  status:
+    - status:
+        type: file
+        description: Machine-readable report status.
+        pattern: "${assay}_primer_report.status.csv"
+  provenance:
+    - provenance:
+        type: file
+        description: JSON provenance for the report.
+        pattern: "${assay}_primer_report.provenance.json"
+authors:
+  - "@RasmusKoRiis"
+maintainers:
+  - "@RasmusKoRiis"

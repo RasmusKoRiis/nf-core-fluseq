@@ -187,21 +187,28 @@ def test_qc_displays_reassortment_status_and_reason(tmp_path):
 
 
 def test_segment_matrix_uses_reported_reference_groups_and_lr(tmp_path):
-    rows = [sample(
-        NGS_QC_Sum="HA:LC,LR|M:LR|NA:MS|PB2:LR-extra",
-        Reassortment_Status="ALERT",
-        Reassortment_HA="ORIGIN|A|Reference one(M:98.0%/N:1.0%)",
-        Reassortment_PB2="ORIGIN|A|Reference two(M:97.0%/N:2.0%)",
-        Reassortment_PB1="ORIGIN|B|Reference three(M:99.0%/N:0.0%)",
-        Reassortment_M="TooLow(M:80.0%/N:0.0%):ORIGIN|B|Near threshold",
-        Reassortment_NA="Missing", Reassortment_NP="UNKNOWN|B|Example",
-        Reassortment_PA="unexpected <markup>", Reassortment_NS="NA",
-    ), sample("SYNTHETIC-02", Reassortment_Status="CONSISTENT")]
+    rows = [
+        sample(
+            NGS_QC_Sum="HA:LC,LR|M:LR|NA:MS|PB2:LR-extra",
+            Reassortment_Status="ALERT",
+            Reassortment_HA="ORIGIN|A|Reference one(M:98.0%/N:1.0%)",
+            Reassortment_PB2="ORIGIN|A|Reference two(M:97.0%/N:2.0%)",
+            Reassortment_PB1="ORIGIN|B|Reference three(M:99.0%/N:0.0%)",
+            Reassortment_M="TooLow(M:80.0%/N:0.0%):ORIGIN|B|Near threshold",
+            Reassortment_NA="Missing",
+            Reassortment_NP="UNKNOWN|B|Example",
+            Reassortment_PA="unexpected <markup>",
+            Reassortment_NS="NA",
+        ),
+        sample("SYNTHETIC-02", Reassortment_Status="CONSISTENT"),
+    ]
     path = write_csv(tmp_path / "run.csv", rows)
     tsv = tmp_path / "run_segment_qc.tsv"
-    tsv.write_text("Sample\tSegment\tPool\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
-                   "SYNTHETIC-01\tHA\tpool01\t1\t5000\t0.02\tReview\n"
-                   "SYNTHETIC-01\tNA\tpool01\t0\t0\tNA\tNot assessed\n")
+    tsv.write_text(
+        "Sample\tSegment\tPool\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
+        "SYNTHETIC-01\tHA\tpool01\t1\t5000\t0.02\tReview\n"
+        "SYNTHETIC-01\tNA\tpool01\t0\t0\tNA\tNot assessed\n"
+    )
     report = qc.build_report(path)
     record = report["samples"][0]
     assert record["lr_segments"] == ["HA", "MP"]
@@ -214,7 +221,12 @@ def test_segment_matrix_uses_reported_reference_groups_and_lr(tmp_path):
     assert hits["HA"]["subtype"] == hits["PB2"]["subtype"] == "A"
     assert hits["PB1"]["subtype"] == "B"
     assert [hits[s]["state"] for s in ("MP", "NA", "NP", "PA", "NS")] == [
-        "Low identity", "No hit", "Partial annotation", "Reported text", "Unavailable"]
+        "Low identity",
+        "No hit",
+        "Partial annotation",
+        "Reported text",
+        "Unavailable",
+    ]
     rendered = qc.render(report, TEMPLATE.read_text())
     assert rendered.count('class="hit group-0"') == 2
     assert rendered.count('class="hit group-1"') == 1
@@ -317,8 +329,10 @@ def test_nextflow_module_execution_and_publish(tmp_path, paired):
     inputs = f"file('{path}')"
     if paired:
         evidence = tmp_path / "synthetic_segment_qc.tsv"
-        evidence.write_text("Sample\tSegment\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
-                            "SYNTHETIC-02\tPB1\t50\t200\t25\tWithin limit\n")
+        evidence.write_text(
+            "Sample\tSegment\tSegment_Reads\tOther_Segment_Reads\tRelative_Reads_Pct\tRelative_Reads_Status\n"
+            "SYNTHETIC-02\tPB1\t50\t200\t25\tWithin limit\n"
+        )
         inputs = f"tuple({inputs}, file('{evidence}'))"
     config = tmp_path / "nextflow.config"
     config.write_text(

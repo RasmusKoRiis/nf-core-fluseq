@@ -241,13 +241,20 @@ def merge_tables(master, metadata, report, workflow, assets=ASSETS, nonempty_rep
             if key is None or key == name:
                 continue
             if name in meta:
-                raise MergeError(f"report: FASTA OriginalName matches different Key and NGS_LW_ID records at row {number}")
+                raise MergeError(
+                    f"report: FASTA OriginalName matches different Key and NGS_LW_ID records at row {number}"
+                )
             if name in existing:
                 # An older unmatched FASTA row used OriginalName as its Key.
                 old = existing[name]
                 uid = row.get("SampleID", "").strip()
-                if (key in existing or not uid or uid.upper() in {"NA", "N/A", "NAN", "NONE", "NULL", "-"}
-                        or uid != old.get("SampleID", "").strip() or old.get("NGS_LW_ID", "") not in ("", name)):
+                if (
+                    key in existing
+                    or not uid
+                    or uid.upper() in {"NA", "N/A", "NAN", "NONE", "NULL", "-"}
+                    or uid != old.get("SampleID", "").strip()
+                    or old.get("NGS_LW_ID", "") not in ("", name)
+                ):
                     raise MergeError(f"report: FASTA OriginalName matches different master records at row {number}")
                 existing[key] = dict(existing.pop(name), Key=key)
                 resolved_keys.add(key)
@@ -277,10 +284,18 @@ def merge_tables(master, metadata, report, workflow, assets=ASSETS, nonempty_rep
     headers = list(dict.fromkeys(columns + master_headers + metadata_headers + report_headers))
     if provisional_keys and KEY_SOURCE not in headers:
         headers.append(KEY_SOURCE)
-    return headers, list(existing.values()), {
-        "added": added, "updated": updated, "unchanged": unchanged,
-        "without_metadata": without_metadata, "total": len(existing), "columns": len(headers),
-    }
+    return (
+        headers,
+        list(existing.values()),
+        {
+            "added": added,
+            "updated": updated,
+            "unchanged": unchanged,
+            "without_metadata": without_metadata,
+            "total": len(existing),
+            "columns": len(headers),
+        },
+    )
 
 
 def write_table(path, headers, rows):
@@ -310,7 +325,9 @@ def master_lock(master):
     try:
         lock.mkdir(mode=0o700)
     except FileExistsError as error:
-        raise MergeError(f"Master is locked: {lock}; check for an active writer before removing a stale lock") from error
+        raise MergeError(
+            f"Master is locked: {lock}; check for an active writer before removing a stale lock"
+        ) from error
     try:
         yield
     finally:
@@ -328,8 +345,12 @@ def merge_files(master, metadata, report, workflow, output=None, assets=ASSETS, 
     with master_lock(master):
         original = digest(master)
         headers, rows, stats = merge_tables(
-            read_table(master, encoding), read_table(metadata, encoding), read_table(report, encoding),
-            workflow, assets, nonempty_report,
+            read_table(master, encoding),
+            read_table(metadata, encoding),
+            read_table(report, encoding),
+            workflow,
+            assets,
+            nonempty_report,
         )
         fd, temporary = tempfile.mkstemp(prefix=f".{output.name}.", suffix=".tmp", dir=output.parent)
         os.close(fd)
@@ -372,7 +393,9 @@ def main():
     parser.add_argument("--output", type=Path, help="Write a new preview file instead of updating master")
     parser.add_argument("--assets", type=Path, default=ASSETS)
     parser.add_argument("--encoding", default="auto", help="Input encoding; auto tries UTF-8, UTF-16 BOM, then CP1252")
-    parser.add_argument("--nonempty-report", action="store_true", help="Preserve old analysis values when new cells are blank")
+    parser.add_argument(
+        "--nonempty-report", action="store_true", help="Preserve old analysis values when new cells are blank"
+    )
     args = parser.parse_args()
     try:
         stats = merge_files(**vars(args))

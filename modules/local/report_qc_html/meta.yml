@@ -23,18 +23,18 @@ output:
     - html:
         type: file
         description: Searchable run QC assessment and reported findings overview.
-        pattern: '*_qc.html'
+        pattern: "*_qc.html"
   summary:
     - summary:
         type: file
         description: Machine-readable assessment, source checksum, counts and sample review data.
-        pattern: '*_qc.json'
+        pattern: "*_qc.json"
   versions:
     - versions:
         type: file
         description: Renderer and Python versions.
         pattern: versions.yml
 authors:
-  - '@RasmusKoRiis'
+  - "@RasmusKoRiis"
 maintainers:
-  - '@RasmusKoRiis'
+  - "@RasmusKoRiis"

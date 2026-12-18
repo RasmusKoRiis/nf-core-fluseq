@@ -14,7 +14,13 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from merge_master_csv import (
-    MergeError, backup_suffix, digest, merge_files, merge_tables, read_table, write_table,
+    MergeError,
+    backup_suffix,
+    digest,
+    merge_files,
+    merge_tables,
+    read_table,
+    write_table,
 )
 
 
@@ -44,7 +50,9 @@ class SMB:
         command = verb + " " + " ".join(smb_quote(value) for value in arguments)
         result = subprocess.run(
             ["smbclient", self.share, "-A", self.auth, "-D", self.directory, "-c", command],
-            capture_output=True, text=True, timeout=300,
+            capture_output=True,
+            text=True,
+            timeout=300,
         )
         statuses = re.findall(r"(?:NT_STATUS|DOS_STATUS)_[A-Z0-9_]+", result.stdout + result.stderr)
         if result.returncode or statuses:
@@ -80,10 +88,16 @@ def configuration(environ, validation=""):
         return None, "validation run"
     if mode == "false":
         return None, "FLUSEQ_MASTER_UPDATE=false"
-    configured = any(environ.get(name) for name in (
-        "FLUSEQ_MASTER_CSV", "FLUSEQ_METADATA_CSV", "FLUSEQ_METADATA_SMB_SHARE",
-        "FLUSEQ_MASTER_SMB_SHARE", "FLUSEQ_MASTER_SMB_DIR",
-    ))
+    configured = any(
+        environ.get(name)
+        for name in (
+            "FLUSEQ_MASTER_CSV",
+            "FLUSEQ_METADATA_CSV",
+            "FLUSEQ_METADATA_SMB_SHARE",
+            "FLUSEQ_MASTER_SMB_SHARE",
+            "FLUSEQ_MASTER_SMB_DIR",
+        )
+    )
     if mode == "auto" and not configured:
         return None, "metadata location is not configured (see docs/master_csv.md)"
     nonempty = environ.get("FLUSEQ_MASTER_NONEMPTY_REPORT", "false").lower()
@@ -108,12 +122,23 @@ def configuration(environ, validation=""):
     config = {
         "master": master,
         "metadata": metadata,
-        "master_smb": None if master else SMB(
-            environ.get("FLUSEQ_MASTER_SMB_SHARE", MASTER_SHARE),
-            environ.get("FLUSEQ_MASTER_SMB_DIR", MASTER_DIR), auth,
+        "master_smb": (
+            None
+            if master
+            else SMB(
+                environ.get("FLUSEQ_MASTER_SMB_SHARE", MASTER_SHARE),
+                environ.get("FLUSEQ_MASTER_SMB_DIR", MASTER_DIR),
+                auth,
+            )
         ),
-        "metadata_smb": None if metadata else SMB(
-            metadata_share, environ.get("FLUSEQ_METADATA_SMB_DIR", METADATA_DIR), metadata_auth,
+        "metadata_smb": (
+            None
+            if metadata
+            else SMB(
+                metadata_share,
+                environ.get("FLUSEQ_METADATA_SMB_DIR", METADATA_DIR),
+                metadata_auth,
+            )
         ),
         "master_name": environ.get("FLUSEQ_MASTER_SMB_NAME", "master.csv"),
         "metadata_name": environ.get("FLUSEQ_METADATA_SMB_NAME", "NGS_PREP_INF_report.csv"),
@@ -135,14 +160,21 @@ def update(config, report, workflow):
             config["metadata_smb"].get(config["metadata_name"], metadata)
         if config["master"] is not None:
             return merge_files(
-                config["master"], metadata, report, workflow, nonempty_report=config["nonempty_report"],
+                config["master"],
+                metadata,
+                report,
+                workflow,
+                nonempty_report=config["nonempty_report"],
             )
         remote, name = config["master_smb"], config["master_name"]
         with remote.lock(name + ".lock"):
             original = directory / "original.csv"
             remote.get(name, original)  # A missing/inaccessible master is never treated as an empty database.
             headers, rows, stats = merge_tables(
-                read_table(original), read_table(metadata), read_table(report), workflow,
+                read_table(original),
+                read_table(metadata),
+                read_table(report),
+                workflow,
                 nonempty_report=config["nonempty_report"],
             )
             candidate = directory / "candidate.csv"
@@ -172,7 +204,9 @@ def main():
     parser.add_argument("--report", type=Path)
     parser.add_argument("--workflow", required=True, choices=("fastq", "fasta"))
     parser.add_argument("--validation", default="")
-    parser.add_argument("--check-config", action="store_true", help="Validate local configuration before starting analysis")
+    parser.add_argument(
+        "--check-config", action="store_true", help="Validate local configuration before starting analysis"
+    )
     args = parser.parse_args()
     try:
         config, reason = configuration(os.environ, args.validation)

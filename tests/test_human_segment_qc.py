@@ -14,23 +14,37 @@ def test_pool_relative_review(tmp_path):
     evidence = tmp_path / "qc.tsv"
     report.write_text(
         "Sample,Pool,DEPTH_HA,DEPTH_MP,Nextclade Mixed Sites HA1,Nextclade Mixed Sites HA2,Coverage-HA,Coverage-MP\n"
-        "a,x,1,5,2,2,99,99\nb,x,5000,NA,3,3,99,0\nc,y,100000,2,,,99,99\n")
-    fasta.write_text(">a|01-HA-test\nRR\n>a|03-MP-test\nRYSWNN\n>b|01-HA-test\nR\n"
-                     ">c|01-HA-test\nACGT\n>c|03-MP-test\nRNN\n")
-    subprocess.run([sys.executable, ROOT / "bin/report_QC_calculation.py", report, "-o", tmp_path / "final.csv",
-                    "--segment-fasta", fasta, "--segment-qc", evidence], check=True)
+        "a,x,1,5,2,2,99,99\nb,x,5000,NA,3,3,99,0\nc,y,100000,2,,,99,99\n"
+    )
+    fasta.write_text(
+        ">a|01-HA-test\nRR\n>a|03-MP-test\nRYSWNN\n>b|01-HA-test\nR\n" ">c|01-HA-test\nACGT\n>c|03-MP-test\nRNN\n"
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "bin/report_QC_calculation.py",
+            report,
+            "-o",
+            tmp_path / "final.csv",
+            "--segment-fasta",
+            fasta,
+            "--segment-qc",
+            evidence,
+        ],
+        check=True,
+    )
     with evidence.open() as f:
-        rows = {(r["Sample"],r["Segment"]):r for r in csv.DictReader(f, delimiter="\t")}
-    ha = rows["a","HA"]
+        rows = {(r["Sample"], r["Segment"]): r for r in csv.DictReader(f, delimiter="\t")}
+    ha = rows["a", "HA"]
     assert float(ha["Relative_Reads_Pct"]) == 0.02
     assert ha["Flags"] == "LR" and ha["Mixed_Sites_Source"] == "Nextclade"
-    assert rows["b","HA"]["Flags"] == "MS"
-    mp = rows["a","MP"]
+    assert rows["b", "HA"]["Flags"] == "MS"
+    mp = rows["a", "MP"]
     assert mp["Flags"] == "MS" and float(mp["Mixed_Sites"]) == 4 and mp["Mixed_Sites_Source"] == "FASTA"
     assert mp["Relative_Reads_Status"] == "Not assessed"
-    assert rows["c","HA"]["Relative_Reads_Status"] == "Not assessed"
-    assert rows["a","PB2"]["Mixed_Sites_Status"] == "Not assessed"
-    assert rows["c","MP"]["Mixed_Sites_Status"] == "Within limit"
+    assert rows["c", "HA"]["Relative_Reads_Status"] == "Not assessed"
+    assert rows["a", "PB2"]["Mixed_Sites_Status"] == "Not assessed"
+    assert rows["c", "MP"]["Mixed_Sites_Status"] == "Within limit"
 
 
 def test_pool_denominators_exclude_other_runs_and_handle_unreliable_inputs(tmp_path):
@@ -49,8 +63,18 @@ def test_pool_denominators_exclude_other_runs_and_handle_unreliable_inputs(tmp_p
         "run4,h,,barcode02,80,audit,100,0\n"
     )
     fasta.write_text("".join(f">{sample}|04-HA-H3\nACGT\n" for sample in "abdefgh"))
-    subprocess.run([sys.executable, ROOT / "bin/report_QC_calculation.py", report,
-                    "--segment-fasta", fasta, "--segment-qc", evidence], check=True)
+    subprocess.run(
+        [
+            sys.executable,
+            ROOT / "bin/report_QC_calculation.py",
+            report,
+            "--segment-fasta",
+            fasta,
+            "--segment-qc",
+            evidence,
+        ],
+        check=True,
+    )
     with evidence.open() as handle:
         rows = {row["Sample"]: row for row in csv.DictReader(handle, delimiter="\t") if row["Segment"] == "HA"}
     assert int(float(rows["a"]["Other_Segment_Reads"])) == 4999

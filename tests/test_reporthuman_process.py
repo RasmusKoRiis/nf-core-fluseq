@@ -131,7 +131,12 @@ def test_reporthuman_embedded_python_preserves_escaped_delimiters(tmp_path, sche
     assert "REPORTHUMAN_COMPLETED" in output
     published = tmp_path / "published/reporthuman"
     assert sorted(path.name for path in published.iterdir()) == [
-        "TEST.csv", "TEST.fasta", "TEST_qc.html", "TEST_qc.json", "TEST_segment_qc.tsv"]
+        "TEST.csv",
+        "TEST.fasta",
+        "TEST_qc.html",
+        "TEST_qc.json",
+        "TEST_segment_qc.tsv",
+    ]
     summary = json.loads((published / "TEST_qc.json").read_text())
     primary = published / "TEST.csv"
     assert summary["source"]["sha256"] == hashlib.sha256(primary.read_bytes()).hexdigest()
