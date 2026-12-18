@@ -17,10 +17,13 @@ The launchers are:
 
 The infrastructure changes preserve their historical parameter names and the `<outdir>/reporthuman/*.csv` upload location.
 
-The v2-compatible `ngs_scripts` launchers accept `FLUSEQ_REPORT_SCHEMA`
-for human reports and `AVIANSEQ_REPORT_SCHEMA` for avian reports. Leave
-these unset with older pipeline revisions. Use `both` for comparisons and
-`v2` to change the primary CSV. Only one CSV enters the automated merge.
+All four v2-compatible `ngs_scripts` launchers accept `-S legacy`, `-S both`
+or `-S v2`. The uppercase flag overrides `FLUSEQ_REPORT_SCHEMA` for human
+reports or `AVIANSEQ_REPORT_SCHEMA` for avian reports. Lowercase `-s` sets
+the season. The default is `legacy`. With older pipeline revisions, omit
+`-S` and leave the environment variable unset so the wrapper passes no new
+option. Use `both` for comparisons and `v2` to change the primary CSV.
+Only one CSV enters the automated merge.
 
 The human and avian FASTA wrappers and the human FASTQ wrapper support
 master updates. Deploy their complete `master_csv/` bundle before switching

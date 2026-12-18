@@ -8,8 +8,9 @@ FASTQ modes require `--input` and `--samples_dir`. FASTA modes require `--fasta`
 
 ## Sample CSV versions
 
-Use `--report_schema both` for a first comparison. All four workflows and the
-focused human FASTA report support the same options.
+Use `--report_schema both` for a first comparison, or `-S both` with the
+[updated wrappers](routine_wrappers.md). All four workflows and the focused
+human FASTA report support the same options.
 
 | `--report_schema`  | CSV in the usual location     | Extra CSV in `report_v2/` |
 | ------------------ | ----------------------------- | ------------------------- |

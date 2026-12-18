@@ -33,9 +33,10 @@ The separate `ngs_scripts/fluseq/master_csv` bundle uses `Prove_LW_ID` as
 its specimen index and has its own archive and QC features. Deploy its matching
 v2-compatible revision before selecting v2 as the primary report. Older wrappers
 can continue to import the original CSV in `legacy` or `both` mode.
-The human and avian wrappers accept `FLUSEQ_REPORT_SCHEMA` and
-`AVIANSEQ_REPORT_SCHEMA`, respectively. In `both` mode only the primary CSV
-is imported. Never submit both files as separate runs.
+Use `-S legacy`, `-S both` or `-S v2` on the updated wrappers to override
+`FLUSEQ_REPORT_SCHEMA` (human) or `AVIANSEQ_REPORT_SCHEMA` (avian).
+In `both` mode only the primary CSV is imported. Never submit both files as
+separate runs.
 
 ## Identifiers and mappings
 

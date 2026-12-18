@@ -55,6 +55,26 @@ sequence_references: /references/sequence_references
 nextclade_dataset: /references/nextclade_datasets
 ```
 
+## Sample CSV versions
+
+Use `-S both` on any of the four updated `ngs_scripts/fluseq` wrappers to
+compare the CSV versions. Lowercase `-s` still selects the season. For a direct
+Nextflow run, use `--report_schema both`.
+
+| Wrapper     | Nextflow                 | Result                                                       |
+| ----------- | ------------------------ | ------------------------------------------------------------ |
+| `-S legacy` | `--report_schema legacy` | Original CSV headers (default)                               |
+| `-S both`   | `--report_schema both`   | Original CSV plus a comparison copy in `report_v2/`          |
+| `-S v2`     | `--report_schema v2`     | New headers and one complete list per field in the usual CSV |
+
+`-S` overrides `FLUSEQ_REPORT_SCHEMA` for human reports or
+`AVIANSEQ_REPORT_SCHEMA` for avian reports. The run log shows the selected
+schema. With `both`, only the legacy CSV enters the automatic master merge.
+Use a compatible pipeline revision and wrapper bundle before selecting `v2`.
+
+See the [column mapping](docs/report_schema_v2.md), [Excel overview](docs/report_schema_v2.xlsx)
+and [wrapper instructions](docs/routine_wrappers.md).
+
 ## Routine-wrapper compatibility
 
 The operational wrappers in `/home/rasmuskopperud.riis/Coding/archive/flu-wrappers` remain supported. Their historical parameter names are translated to the canonical names with a deprecation warning, and all four report processes still publish CSV files to `<outdir>/reporthuman/`.
